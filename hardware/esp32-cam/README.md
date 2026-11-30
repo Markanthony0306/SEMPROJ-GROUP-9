@@ -21,8 +21,8 @@ The server verifies membership; the camera only decodes the QR and sends it over
    ```
 
    Pin your patched copy. The sketch's own length check happens after decoding and cannot protect the library's earlier copy.
-3. Copy `secrets.example.h` to `secrets.h`; fill in Wi-Fi, HTTPS API URL, device key, device ID, and your API's root CA certificate. Do not commit this file.
-4. Open `esp32-cam.ino`, select your board, and flash it. The sketch synchronizes its clock before verifying TLS certificates, following [Espressif's HTTPS pattern](https://github.com/espressif/arduino-esp32/blob/master/libraries/HTTPClient/examples/BasicHttpsClient/BasicHttpsClient.ino).
+3. Copy `secrets.example.h` to `secrets.h`; fill in Wi-Fi, the full HTTPS check-in endpoint, device key, and device ID. The sketch includes ISRG Root X1 for Ngrok's Let's Encrypt HTTPS certificate. If you change API providers, replace the embedded root CA with one trusted by that provider. Do not commit `secrets.h`.
+4. Open `esp32-cam.ino`, select your board, and flash it. The camera starts even when Wi-Fi is unavailable, then reconnects and waits for network time before making HTTPS requests. Certificate verification follows [Espressif's HTTPS pattern](https://github.com/espressif/arduino-esp32/blob/master/libraries/HTTPClient/examples/BasicHttpsClient/BasicHttpsClient.ino).
 5. Test screen brightness, focus, scan distance, power stability, and network outages. Start with Serial output; relay/buzzer/display pins depend on the board and are deliberately not guessed.
 
 ## API contract

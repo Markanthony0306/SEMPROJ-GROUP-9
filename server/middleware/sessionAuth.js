@@ -1,7 +1,9 @@
+import { sessionDatabaseDiagnostic } from '../bootstrap/checkSessionDatabase.js'
 import jwt from 'jsonwebtoken'
+import { randomUUID } from 'node:crypto'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
 
-export function createSessionAuth({ jwtSecret, loadAccount, membershipStatus }) {
+export function createSessionAuth({ jwtSecret, membershipStatus, sessionStore }) {
   function createSession(account, termsVersion) {
     const user = {
       id: account.id,
@@ -23,9 +25,31 @@ export function createSessionAuth({ jwtSecret, loadAccount, membershipStatus }) 
       role: user.role,
       token: jwt.sign({ ...user, authVersion: account.authVersion || 0 }, jwtSecret, {
         expiresIn: '8h',
+        jwtid: randomUUID(),
         algorithm: 'HS256'
       })
     }
+  }
+
+  async function checkSession(claims) {
+    const account = await sessionStore.readAccount(claims.id, claims.jti)
+    if (!account || account.status !== 'active' || (claims.authVersion || 0) !== (account.authVersion || 0))
+      return { error: 'Your session has expired. Please log in again.' }
+    if (claims.role !== account.role)
+      return { error: 'Your permissions changed. Please log in again.' }
+    if (['user', 'member'].includes(account.role) && claims.termsVersion !== MEMBER_TERMS_VERSION)
+      return { error: 'Log in again to accept the current member terms.' }
+    return { account }
+  }
+
+  async function validateEventSession(claims) {
+    if (!Number.isFinite(claims.sessionExp) || claims.sessionExp * 1000 <= Date.now()) return false
+    const { account } = await checkSession(claims)
+    return Boolean(account && !account.mustChangePassword && claims.sessionExp * 1000 > Date.now())
+  }
+
+  function revokeSession(claims) {
+    return sessionStore.revoke(claims.jti, claims.exp)
   }
 
   // Stream tickets use the same account, role, and password checks as Bearer sessions.
@@ -36,7 +60,8 @@ export function createSessionAuth({ jwtSecret, loadAccount, membershipStatus }) 
       const audience = stream ? { audience: 'fitpulse-events' } : {}
       claims = jwt.verify(token, jwtSecret, { algorithms: ['HS256'], ...audience })
       const purpose = stream ? 'fitpulse-events' : undefined
-      if (claims.purpose !== purpose || typeof claims.id !== 'string')
+      if (claims.purpose !== purpose || typeof claims.id !== 'string' ||
+          typeof claims.jti !== 'string' || !Number.isSafeInteger(claims.exp))
         throw new Error('Invalid session claims')
       if (stream && (!Number.isFinite(claims.sessionExp) || claims.sessionExp * 1000 <= Date.now()))
         throw new Error('Expired stream session')
@@ -44,22 +69,19 @@ export function createSessionAuth({ jwtSecret, loadAccount, membershipStatus }) 
       return res.status(401).json({ message: 'Your session is invalid or has expired.' })
     }
     try {
-      const account = await loadAccount(claims.id)
-      if (!account || account.status !== 'active' || (claims.authVersion || 0) !== (account.authVersion || 0))
-        return res.status(401).json({ message: 'Your session has expired. Please log in again.' })
-      if (claims.role !== account.role)
-        return res.status(401).json({ message: 'Your permissions changed. Please log in again.' })
-      if (['user', 'member'].includes(account.role) && claims.termsVersion !== MEMBER_TERMS_VERSION)
-        return res.status(401).json({ message: 'Log in again to accept the current member terms.' })
+      const { account, error } = await checkSession(claims)
+      if (error) return res.status(401).json({ message: error })
+      if (claims.exp * 1000 <= Date.now())
+        return res.status(401).json({ message: 'Your session is invalid or has expired.' })
       const passwordChangeAllowed =
         (req.method === 'GET' && req.path === '/api/me') ||
-        (req.method === 'POST' && req.path === '/api/profile/change-password')
+        (req.method === 'POST' && ['/api/profile/change-password', '/api/auth/logout'].includes(req.path))
       if (account.mustChangePassword && !passwordChangeAllowed)
         return res.status(403).json({ code: 'PASSWORD_CHANGE_REQUIRED', message: 'Change your temporary password first.' })
       req.user = { ...claims, role: account.role }
       return next()
     } catch (error) {
-      console.error('Supabase session lookup failed:', error.message)
+      console.error('Supabase session lookup failed:', sessionDatabaseDiagnostic(error))
       return res.status(503).json({ message: 'Account service is temporarily unavailable.' })
     }
   }
@@ -99,5 +121,5 @@ export function createSessionAuth({ jwtSecret, loadAccount, membershipStatus }) 
     }
   }
 
-  return { createSession, authenticate, authenticateEventStream, requireRole, rateLimit }
+  return { createSession, authenticate, authenticateEventStream, validateEventSession, revokeSession, requireRole, rateLimit }
 }

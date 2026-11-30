@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import './UserPage.css'
 import DataTable from '../components/DataTable'
+import ProfileEmailChange from '../components/ProfileEmailChange'
 import MemberQr from '../components/MemberQr'
 import ProfilePhoto from '../components/ProfilePhoto'
 import PrivacyPolicy from '../components/PrivacyPolicy'
@@ -71,6 +72,7 @@ export default function UserPage({ user, onSignOut }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
+  const [recordsReady, setRecordsReady] = useState(false)
   const [actionPending, setActionPending] = useState(false)
   const reminderActivity = useReminderActivity(token, mobile, latestEvent)
   const load = useCallback(
@@ -85,6 +87,7 @@ export default function UserPage({ user, onSignOut }) {
         setCurrentUser(profile.user)
         setAttendance(latestFirst(attendanceResult.attendance))
         setPayments(latestFirst(paymentResult.payments))
+        setRecordsReady(true)
         setError('')
       } catch (cause) {
         if (!signal?.aborted) setError(cause.message)
@@ -204,16 +207,6 @@ export default function UserPage({ user, onSignOut }) {
             <input className="clay-in" name="name" defaultValue={currentUser?.name} required />
           </label>
           <label className="field">
-            Email
-            <input
-              className="clay-in"
-              name="email"
-              defaultValue={currentUser?.email}
-              type="email"
-              required
-            />
-          </label>
-          <label className="field">
             Contact number
             <input className="clay-in" name="phone" defaultValue={currentUser?.phone || ''} />
           </label>
@@ -221,6 +214,7 @@ export default function UserPage({ user, onSignOut }) {
             {actionPending ? 'Saving...' : 'Save profile'}
           </button>
         </form>
+        <ProfileEmailChange email={currentUser?.email} />
       </article>
       <article className="card clay">
         <h2>Change Password</h2>
@@ -284,6 +278,7 @@ export default function UserPage({ user, onSignOut }) {
     </section>
   )
   const views = {
+    Membership: membershipDetails,
     Dashboard: (
       <>
         <section className="card clay dashboard-welcome member-welcome dashboard-overview">
@@ -438,6 +433,7 @@ export default function UserPage({ user, onSignOut }) {
       mobileQr={<MemberQr member={currentUser} viewOnly />}
       notificationCount={loading ? 0 : unreadNotificationCount}
       loading={loading}
+      dataReady={recordsReady}
     >
       {loading && (
         <p className="member-feedback" role="status">

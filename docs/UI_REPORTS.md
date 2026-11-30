@@ -77,10 +77,13 @@ recovery token. Without SMTP, password recovery retains Supabase’s email deliv
 and its configured provider-side template.
 
 Keep `SMTP_*`, `SUPABASE_SECRET_KEY`, and other secrets on the server. Set
-`CLIENT_URL` to the actual frontend URL, and allow its `/reset-password` URL in
-Supabase Auth’s redirect configuration. The logo is attached inline by content ID,
-so these emails do not rely on publicly accessible localhost images. Some email
-clients block images; the brand name and plain-text version remain readable.
+`CLIENT_URL` to the actual frontend base URL, then allow the recovery callback
+`${CLIENT_URL}/?route=reset-password` in Supabase Auth’s redirect configuration.
+For GitHub Pages project sites, include the repository base path in `CLIENT_URL`.
+Custom recovery email templates must use `{{ .RedirectTo }}` so they retain this
+callback. The logo is attached inline by content ID, so these emails do not rely
+on publicly accessible localhost images. Some email clients block images; the
+brand name and plain-text version remain readable.
 
 Reference: [Supabase admin generateLink documentation](https://supabase.com/docs/reference/javascript/auth-admin-generatelink).
 

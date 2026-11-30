@@ -18,11 +18,11 @@ export function eventRoutes({
 
   // Native EventSource cannot attach the existing Authorization header.
   router.post('/events/ticket', authenticate, (req, res) => {
-    const { id, role, authVersion, faceVerified, termsVersion, exp } = req.user
+    const { id, role, authVersion, faceVerified, termsVersion, exp, jti } = req.user
     if (!allowed(role)) return res.sendStatus(403)
     const expiresAt = Math.min(exp, Math.floor(Date.now() / 1000) + TICKET_SECONDS)
     const ticket = jwt.sign(
-      { id, role, authVersion, faceVerified, termsVersion, exp: expiresAt, sessionExp: exp, purpose: AUDIENCE },
+      { id, role, authVersion, faceVerified, termsVersion, jti, exp: expiresAt, sessionExp: exp, purpose: AUDIENCE },
       jwtSecret,
       { algorithm: 'HS256', audience: AUDIENCE }
     )
@@ -39,9 +39,17 @@ export function eventRoutes({
     })
     res.flushHeaders()
     res.write(': connected\n\n')
-    events.subscribe(req.user, res)
-    const heartbeat = setInterval(() => {
-      if (!res.write(': ping\n\n')) res.destroy()
+    const revalidate = events.subscribe(req.user, res)
+    let checking = false
+    const heartbeat = setInterval(async () => {
+      if (checking) return
+      checking = true
+      try {
+        if (await revalidate() && !res.writableEnded && !res.destroyed && !res.write(': ping\n\n'))
+          res.destroy()
+      } finally {
+        checking = false
+      }
     }, 25_000)
     const deadline = setTimeout(
       () => res.end(),

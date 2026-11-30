@@ -21,12 +21,15 @@ test('stream tickets are scoped and alerts are isolated by role and account', as
       ['member-b', 'member']
     ].map(([id, role]) => [id, { id, role, status: 'active', authVersion: 0 }])
   )
-  const { createSession, authenticate, authenticateEventStream } = createSessionAuth({
+  const { createSession, authenticate, authenticateEventStream, validateEventSession } = createSessionAuth({
     jwtSecret,
-    loadAccount: async (id) => accounts[id],
-    membershipStatus: (account) => account.status
+    membershipStatus: (account) => account.status,
+    sessionStore: {
+      readAccount: async (id) => accounts[id] || null,
+      revoke: async () => {}
+    }
   })
-  const events = createFitPulseEvents()
+  const events = createFitPulseEvents(undefined, validateEventSession)
   const app = express()
   app.use('/api', eventRoutes({ authenticate, authenticateEventStream, events, jwtSecret }))
   app.get('/private', authenticate, (_req, res) => res.sendStatus(204))

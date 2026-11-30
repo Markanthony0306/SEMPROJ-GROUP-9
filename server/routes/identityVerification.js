@@ -4,7 +4,10 @@ import { ensurePhoto, ensureIdPdf, ensureFrames, ensureMotion, issueProof, readP
 import { composeMemberName, normalizeNamePart } from '../../shared/memberName.js'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
 
-const TYPE_SET = new Set(['philid', 'ephilid', 'drivers_license', 'passport', 'umid'])
+const TYPE_SET = new Set([
+  'philid', 'ephilid', 'drivers_license', 'passport', 'student_id', 'umid',
+  'sss_id', 'gsis_id', 'philhealth_id', 'postal_id', 'prc_id', 'voters_id', 'nbi_clearance'
+])
 
 function respondFailure(res, error) {
   if (error instanceof BiometricError)
@@ -75,12 +78,16 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
       if (typeof name !== 'string' || name.trim().length < 3 || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email))
         return res.status(400).json({ message: 'Enter the member details first.' })
       if (name.length > 100) return res.status(400).json({ message: 'First name and last name must total 100 characters or fewer.' })
-      // Card photos require two separately uploaded/captured sides; passports only
-      // require the photo/details page. A PDF is a single submitted document and
-      // may contain one or two pages, decoded locally by the biometric worker.
+      // Card photos require two separately uploaded/captured sides, except for
+      // student IDs whose reverse side is optional. Passports use their details
+      // page. A PDF is a single submitted document decoded locally by the worker.
+      const backRequired = !['passport', 'student_id'].includes(idType)
       const source = document
         ? { document: ensureIdPdf(document) }
-        : { image: ensurePhoto(image), ...(idType === 'passport' ? {} : { backImage: ensurePhoto(backImage) }) }
+        : {
+          image: ensurePhoto(image),
+          ...(backRequired || (idType === 'student_id' && backImage) ? { backImage: ensurePhoto(backImage) } : {})
+        }
       const result = await engine({ task: 'id', ...source, name, ...nameParts, idType })
       if (!validEmbedding(result.embedding)) throw new BiometricError('ID portrait verification could not finish.')
       const ticket = issueEnrollmentTicket('id_verified', { actorId: req.user.id, name, ...nameParts, email: email.trim().toLowerCase(), idType, embedding: result.embedding })

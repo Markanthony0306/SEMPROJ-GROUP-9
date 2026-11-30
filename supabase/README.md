@@ -19,7 +19,11 @@ Apply `migrations/029_rocky_notifications.sql` to persist Rocky's inbox and enab
 
 Apply `migrations/030_member_name_parts.sql` and then `migrations/031_member_last_name.sql` after 029 to store `first_name` and `last_name` while keeping `users.name` as the combined display value. Migration 031 upgrades the earlier `surname` column/RPC name and should be applied before deploying the app version that sends `lastName`.
 
-FitPulse hands the one-time password to the administrator when a member is created. **Forgot password** uses Supabase Auth recovery and requires the frontend reset URL in the project's redirect allow list.
+Apply `migrations/032_member_terms_acceptance.sql` after 031 to persist member terms acceptance. Apply `migrations/033_student_id_support.sql` after 032 and before deploying the updated ID choices; it allows the new student and government ID types in the face-template table and registration RPC.
+
+Apply only migrations whose equivalent SQL is not already installed in the same Supabase project. TEAM's 034 session-revocation and 035 single-use-QR files are renumbered/adapted copies of reference migrations; skip them if you already ran their SQL. Apply 036 only if the reference's timestamped QR-rejection migration is absent. Use `checks/session_revocation.sql` to verify session-function grants. Migration 037 is a one-time upgrade from the reference Auth credential trigger for TEAM's confirmed-email flow; do not rerun it after it has been installed. These changes do not replace TEAM's Tesseract ID scanner or its recovery workflow.
+
+FitPulse hands the one-time password to the administrator when a member is created. **Forgot password** uses Supabase Auth recovery. Set the API's `CLIENT_URL` to the frontend base URL and add `${CLIENT_URL}/?route=reset-password` to the project's Auth redirect allow list. Include the repository path for GitHub Pages project sites; custom recovery email templates should use `{{ .RedirectTo }}`.
 
 Migration 009 retires Unlimited Monthly for new memberships. Historical subscriptions and payments keep their original plan.
 

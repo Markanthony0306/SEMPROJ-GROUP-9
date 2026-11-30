@@ -5,7 +5,19 @@ import PasswordToggle from '../components/PasswordToggle'
 import Spinner from '../components/Spinner'
 import './Login.css'
 
+function getRecoveryError() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  if (params.get('error_code') === 'otp_expired') {
+    return 'This reset link has expired or has already been used. Request a new reset link.'
+  }
+  if (params.get('error_code')?.startsWith('otp_')) {
+    return 'This reset link could not be verified. Request a new reset link.'
+  }
+  return ''
+}
+
 export default function ResetPassword({ navigate }) {
+  const [recoveryError] = useState(getRecoveryError)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [message, setMessage] = useState('')
@@ -78,6 +90,27 @@ export default function ResetPassword({ navigate }) {
     } finally {
       setPending(false)
     }
+  }
+
+  if (recoveryError) {
+    return (
+      <main id="login">
+        <section className="lform clay reset-page">
+          <div className="fhead">
+            <h2>Choose a new password</h2>
+            <p>{passwordPolicyMessage}</p>
+          </div>
+          <p className="err show" role="alert">{recoveryError}</p>
+          <button
+            className="btn lbtn"
+            type="button"
+            onClick={() => navigate('forgot-password')}
+          >
+            Request a new reset link
+          </button>
+        </section>
+      </main>
+    )
   }
 
   return (

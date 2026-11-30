@@ -1,4 +1,16 @@
-export function registerCurrentUserRoutes(app, { authenticate, loadAccount, publicAccount }) {
+export function registerCurrentUserRoutes(app, { authenticate, revokeSession, loadAccount, publicAccount, events }) {
+  app.post('/api/auth/logout', authenticate, async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      await revokeSession(req.user)
+      events.disconnectSession(req.user.jti)
+      return res.sendStatus(204)
+    } catch (error) {
+      console.error('Session revocation failed:', error.code || error.name)
+      return res.status(503).json({ message: 'Unable to sign out. Please try again.' })
+    }
+  })
+
   app.get('/api/me', authenticate, async (req, res) => {
     try {
       const account = await loadAccount(req.user.id)

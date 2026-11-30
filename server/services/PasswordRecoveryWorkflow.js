@@ -27,6 +27,10 @@ export class PasswordRecoveryWorkflow {
     if (!profile || profile.status !== 'active') return response
 
     const resetUrl = new URL(this.clientUrl)
+    // Keep project-site base paths intact and canonical for static hosts such
+    // as GitHub Pages (for example, /SEMPROJ-GROUP-9/). The query route avoids
+    // requiring the host to rewrite /reset-password to index.html.
+    if (!resetUrl.pathname.endsWith('/')) resetUrl.pathname += '/'
     resetUrl.searchParams.set('route', 'reset-password')
     const { error } = await this.repository.sendResetLink(profile.email, resetUrl.toString())
     if (error) throw error

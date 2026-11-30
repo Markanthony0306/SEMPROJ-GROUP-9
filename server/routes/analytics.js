@@ -1,12 +1,14 @@
 import { Router } from 'express'
 import { AnalyticsRepository } from '../repositories/AnalyticsRepository.js'
+import { DashboardService } from '../services/DashboardService.js'
 import { AnalyticsService } from '../services/AnalyticsService.js'
 
 export function analyticsRoutes({
   authenticate,
   requireRole,
   supabase,
-  service = new AnalyticsService(new AnalyticsRepository(supabase))
+  service = new AnalyticsService(new AnalyticsRepository(supabase)),
+  dashboard = new DashboardService(supabase)
 }) {
   const router = Router()
   // RBAC runs before any database access. Never cache private admin aggregates.
@@ -29,9 +31,19 @@ export function analyticsRoutes({
   // GET /api/analytics/payments: all-time Cash / GCash share by successful payment count.
   router.get('/analytics/payments', async (_req, res) => res.json(await service.payments()))
 
-  router.use('/analytics', (error, _req, res, _next) => {
-    console.error('Analytics unavailable:', error.cause?.code || error.name)
-    res.status(503).json({ message: 'Unable to load analytics. Please try again.' })
+  const dashboardRoutes = {
+    timeline: 'timeline',
+    growth: 'growth',
+    qr: 'qr',
+    'monthly-payments': 'monthlyPayments'
+  }
+  for (const [path, method] of Object.entries(dashboardRoutes)) {
+    router.get('/analytics/' + path, async (_req, res) => res.json(await dashboard[method]()))
+  }
+
+  router.use('/analytics', (error, req, res, _next) => {
+    console.error('Dashboard query failed:', req.path, error.cause?.code || error.name)
+    res.status(503).json({ message: 'Unable to load dashboard data. Please try again.' })
   })
   return router
 }

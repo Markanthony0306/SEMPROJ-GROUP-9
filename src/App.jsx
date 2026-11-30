@@ -30,6 +30,16 @@ function readRoute() {
   const query = new URLSearchParams(window.location.search)
   if (query.has('route')) return routePaths.get(query.get('route')) || 'not-found'
 
+  // Supabase can fall back to its Site URL when a redirectTo URL is not on
+  // the Auth allowlist. Recovery callbacks still carry their result in the
+  // fragment, so open the reset screen even when `?route=reset-password` is
+  // missing.
+  const authResult = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const authErrorCode = authResult.get('error_code') || ''
+  if (authResult.get('type') === 'recovery' || authErrorCode.startsWith('otp_')) {
+    return 'reset-password'
+  }
+
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
   if (pathname.endsWith('/reset-password')) return 'reset-password'
   if (pathname.endsWith('/forgot-password')) return 'forgot-password'
@@ -72,7 +82,7 @@ class RouteErrorBoundary extends Component {
 }
 
 export default function App() {
-  const { login, logout, user, token, role, memberLoginComplete } = useAuth()
+  const { login, clearSession, signOut, user, token, role, memberLoginComplete } = useAuth()
   const [route, setRoute] = useState(readRoute)
 
   useEffect(() => {
@@ -96,12 +106,12 @@ export default function App() {
     if (!token) return
     let cancelled = false
     apiRequest('/me', { token }).catch((error) => {
-      if (!cancelled && [401, 403].includes(error.status)) logout()
+      if (!cancelled && [401, 403].includes(error.status)) clearSession(token)
     })
     return () => {
       cancelled = true
     }
-  }, [token, logout])
+  }, [token, clearSession])
 
   const navigate = useCallback((nextRoute) => {
     const safeRoute = routePaths.has(nextRoute) ? nextRoute : 'not-found'
@@ -121,10 +131,9 @@ export default function App() {
     navigate(destination)
   }, [login, navigate])
 
-  const handleLogout = useCallback(() => {
-    logout()
-    navigate('login')
-  }, [logout, navigate])
+  const handleLogout = useCallback(async () => {
+    if (await signOut()) navigate('login')
+  }, [signOut, navigate])
 
   if (token && user?.mustChangePassword && ['user', 'admin', 'register'].includes(route)) {
     return (

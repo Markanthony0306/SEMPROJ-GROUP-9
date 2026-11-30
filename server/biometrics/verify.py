@@ -63,7 +63,21 @@ TYPE_TERMS = {
     "ephilid": ["EPHILID", "E PHILID", "DIGITAL NATIONAL ID"],
     "drivers_license": ["DRIVERS LICENSE", "DRIVER LICENSE", "DRIVING LICENSE", "LAND TRANSPORTATION OFFICE"],
     "passport": ["PASSPORT", "PASAPORTE"],
-    "umid": ["UNIFIED MULTI PURPOSE", "UNIFIED MULTIPURPOSE", "UMID"],
+    "student_id": [
+        "STUDENT ID", "STUDENT IDENTIFICATION", "STUDENT CARD",
+        "SCHOOL ID", "SCHOOL IDENTIFICATION", "STUDENT NO", "STUDENT NUMBER",
+    ],
+    "umid": [
+        "UNIFIED MULTI PURPOSE ID", "UNIFIED MULTIPURPOSE ID",
+        "UNIFIED MULTI PURPOSE IDENTIFICATION", "UNIFIED MULTIPURPOSE IDENTIFICATION", "UMID",
+    ],
+    "sss_id": ["SSS DIGITIZED ID", "SOCIAL SECURITY SYSTEM", "SOCIAL SECURITY ID", "SSS ID", "SS CARD"],
+    "gsis_id": ["GOVERNMENT SERVICE INSURANCE SYSTEM", "GSIS CARD", "GSIS ID"],
+    "philhealth_id": ["PHILHEALTH ID", "PHILHEALTH", "PHILIPPINE HEALTH INSURANCE CORPORATION", "PHIC ID"],
+    "postal_id": ["POSTAL ID", "POSTAL IDENTITY CARD", "PHILIPPINE POSTAL CORPORATION", "PHLPOST"],
+    "prc_id": ["PROFESSIONAL REGULATION COMMISSION", "PROFESSIONAL IDENTIFICATION CARD", "PRC ID"],
+    "voters_id": ["VOTERS ID", "VOTERS IDENTIFICATION CARD", "VOTER IDENTIFICATION", "COMMISSION ON ELECTIONS", "COMELEC"],
+    "nbi_clearance": ["NBI CLEARANCE", "NATIONAL BUREAU OF INVESTIGATION"],
 }
 
 
@@ -454,8 +468,12 @@ def verify_id(req, detector, recognizer):
     else:
         img = read_image(req.get("image"))
         back = None
-        if req.get("idType") != "passport":
-            back_value = req.get("backImage")
+        kind = req.get("idType")
+        back_value = req.get("backImage")
+        back_required = kind not in ("passport", "student_id")
+        if back_required and not back_value:
+            return fail("ID_BACK_REQUIRED", "Capture the back of the ID separately from the front.")
+        if back_required or back_value:
             if back_value == req.get("image"):
                 return fail("ID_BACK_REQUIRED", "Capture the back of the ID separately from the front.")
             back = read_image(back_value)

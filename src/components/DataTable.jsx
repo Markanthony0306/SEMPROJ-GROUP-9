@@ -1,4 +1,5 @@
 import { Children, cloneElement, isValidElement, useId, useMemo, useState } from 'react'
+import RecordPagination, { useRecordPage } from './RecordPagination'
 
 function textContent(node) {
   if (node === null || node === undefined || typeof node === 'boolean') return ''
@@ -9,12 +10,19 @@ function textContent(node) {
   return ''
 }
 
+function sortContent(node) {
+  if (isValidElement(node) && node.props['data-sort-value'] != null)
+    return String(node.props['data-sort-value'])
+  return textContent(node)
+}
+
 export default function DataTable({
   headings,
   children,
   empty,
   caption = 'Records',
-  searchable = true
+  searchable = true,
+  filterKey = ''
 }) {
   const searchId = useId()
   const sortFieldId = useId()
@@ -29,8 +37,8 @@ export default function DataTable({
         )
     if (sort.index !== null)
       result.sort((a, b) => {
-        const aText = textContent(Children.toArray(a.props.children)[sort.index])
-        const bText = textContent(Children.toArray(b.props.children)[sort.index])
+        const aText = sortContent(Children.toArray(a.props.children)[sort.index])
+        const bText = sortContent(Children.toArray(b.props.children)[sort.index])
         let comparison
         if (/amount/i.test(headings[sort.index]))
           comparison = Number(aText.replace(/[^\d.-]/g, '')) - Number(bText.replace(/[^\d.-]/g, ''))
@@ -46,6 +54,10 @@ export default function DataTable({
       })
     return result
   }, [children, empty, headings, query, sort])
+  const pagination = useRecordPage(
+    rows,
+    JSON.stringify([filterKey, query.trim().toLocaleLowerCase(), sort])
+  )
   return (
     <div className="data-table">
       <div className="table-toolbar">
@@ -143,9 +155,12 @@ export default function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody
+            key={pagination.page}
+            className={pagination.animate ? 'record-page-enter' : undefined}
+          >
             {rows.length ? (
-              rows.map((row) =>
+              pagination.items.map((row) =>
                 cloneElement(
                   row,
                   { role: 'row' },
@@ -183,6 +198,7 @@ export default function DataTable({
           </tbody>
         </table>
       </div>
+      <RecordPagination label={caption} pagination={pagination} />
     </div>
   )
 }

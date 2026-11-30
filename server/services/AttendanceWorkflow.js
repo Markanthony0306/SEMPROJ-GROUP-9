@@ -40,13 +40,18 @@ export class AttendanceWorkflow {
         source,
         deviceId,
         requestId,
-        qrTokenId: claims.jti
+        qrTokenId: claims.jti,
+        qrExpiresAt: claims.exp * 1000,
+        membershipStart: claims.ms,
+        membershipEnd: claims.me,
+        authVersion: claims.av
       })
 
     // STEP 6: Return the attendance result.
     const formatted = this.service.formatResult(
       result,
-      member
+      member,
+      claims.exp * 1000 // The database also checks expiry when recording the scan.
     )
     // Replayed scanner requests already have an attendance record.
     if (formatted.status === 201) {

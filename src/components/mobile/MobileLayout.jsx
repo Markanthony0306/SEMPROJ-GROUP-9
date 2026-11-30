@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../../auth/AuthContext'
 import { DashboardSheetContext } from '../Dialog'
+import DoodleBackground from '../DoodleBackground'
 import BottomNav from './BottomNav'
 import BottomSheet from './BottomSheet'
 import MoreRow from './MoreRow'
@@ -37,6 +39,7 @@ export default function MobileLayout({
 }) {
   const [sheet, setSheet] = useState('')
   const scroller = useRef(null)
+  const { signOutPending, signOutError, clearSignOutError } = useAuth()
   const admin = role === 'admin'
   const activityTab = activitySections.includes(activeSection)
   const active =
@@ -57,6 +60,7 @@ export default function MobileLayout({
   return (
     <DashboardSheetContext.Provider value={true}>
       <div className={`app ${className} fitpulse-mobile`}>
+        <DoodleBackground />
         <header className="fitpulse-mobile-header">
           <div className="logo brand">
             <Brand />
@@ -129,14 +133,15 @@ export default function MobileLayout({
           </BottomSheet>
         )}
         {sheet === 'sign-out' && (
-          <BottomSheet title="Sign out?" onClose={() => setSheet('')}>
+          <BottomSheet title="Sign out?" onClose={() => { clearSignOutError(); setSheet('') }}>
             <p className="modal-copy">Are you sure you want to sign out of FitPulse?</p>
+            {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
             <div className="ma">
-              <button className="btn ghost" type="button" onClick={() => setSheet('')}>
+              <button className="btn ghost" type="button" disabled={signOutPending} onClick={() => { clearSignOutError(); setSheet('') }}>
                 Cancel
               </button>
-              <button className="btn" type="button" onClick={onSignOut}>
-                Sign out
+              <button className="btn" type="button" disabled={signOutPending} onClick={onSignOut}>
+                {signOutPending ? 'Signing out…' : 'Sign out'}
               </button>
             </div>
           </BottomSheet>

@@ -14,6 +14,26 @@ This installs the supported OpenCV version and PyMuPDF for PDF uploads.
 
 Install Tesseract OCR from the [UB Mannheim Windows builds](https://github.com/UB-Mannheim/tesseract/wiki) if it is not already installed. Ensure `tesseract.exe` is available on your PATH; alternatively set `FITPULSE_TESSERACT_EXE` to its complete filename in the backend environment (for example `C:\Program Files\Tesseract-OCR\tesseract.exe`).
 
+## Supported ID labels checked by OCR
+
+The selected type must match one of its printed labels below, and OCR must also match the member's entered first and last name. For Student ID, schools use different layouts, so the card must show a readable student/school label and member name. Its reverse side is optional. Other card types require a readable reverse side; a passport uses its photo/details page.
+
+| Selected ID | OCR reference labels |
+| --- | --- |
+| PhilID | `PAMBANSANG PAGKAKAKILANLAN`, `PHILIPPINE IDENTIFICATION CARD`, `PHILSYS`, `NATIONAL ID` |
+| ePhilID / Digital National ID | `EPHILID`, `E PHILID`, `DIGITAL NATIONAL ID` |
+| Driver's License | `DRIVERS LICENSE`, `DRIVER LICENSE`, `DRIVING LICENSE`, `LAND TRANSPORTATION OFFICE` |
+| Philippine Passport | `PASSPORT`, `PASAPORTE` |
+| Student ID | `STUDENT ID`, `STUDENT IDENTIFICATION`, `STUDENT CARD`, `SCHOOL ID`, `SCHOOL IDENTIFICATION`, `STUDENT NO`, `STUDENT NUMBER` |
+| UMID | `UMID`, `UNIFIED MULTI PURPOSE ID`, `UNIFIED MULTIPURPOSE ID`, `UNIFIED MULTI PURPOSE IDENTIFICATION` |
+| SSS ID | `SSS DIGITIZED ID`, `SOCIAL SECURITY SYSTEM`, `SOCIAL SECURITY ID`, `SSS ID`, `SS CARD` |
+| GSIS ID | `GOVERNMENT SERVICE INSURANCE SYSTEM`, `GSIS CARD`, `GSIS ID` |
+| PhilHealth ID | `PHILHEALTH ID`, `PHILHEALTH`, `PHILIPPINE HEALTH INSURANCE CORPORATION`, `PHIC ID` |
+| Postal ID | `POSTAL ID`, `POSTAL IDENTITY CARD`, `PHILIPPINE POSTAL CORPORATION`, `PHLPOST` |
+| PRC Professional ID | `PROFESSIONAL REGULATION COMMISSION`, `PROFESSIONAL IDENTIFICATION CARD`, `PRC ID` |
+| Voter's ID | `VOTERS ID`, `VOTERS IDENTIFICATION CARD`, `VOTER IDENTIFICATION`, `COMMISSION ON ELECTIONS`, `COMELEC` |
+| NBI Clearance | `NBI CLEARANCE`, `NATIONAL BUREAU OF INVESTIGATION` |
+
 Create the models folder and download **both original model files** from OpenCV Zoo:
 
 ```powershell

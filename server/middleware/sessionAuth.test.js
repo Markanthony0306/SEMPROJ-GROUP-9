@@ -16,8 +16,11 @@ const response = () => ({
 })
 const middleware = (account) => createSessionAuth({
   jwtSecret: 'test-key-used-only-for-unit-tests',
-  loadAccount: async () => account,
-  membershipStatus: () => 'active'
+  membershipStatus: () => 'active',
+  sessionStore: {
+    readAccount: async (id) => account?.id === id ? account : null,
+    revoke: async () => {}
+  }
 })
 const request = (token, path = '/api/me', method = 'GET') => ({
   headers: { authorization: token ? `Bearer ${token}` : '' }, path, method,

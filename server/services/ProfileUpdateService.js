@@ -44,6 +44,13 @@ export class ProfileUpdateService {
     const nameChanged = input.name !== previousName
     const emailChanged = input.email !== previousEmail
 
+    if (emailChanged) {
+      throw new ProfileUpdateError(
+        'Use the email change form to confirm a new email address.',
+        400
+      )
+    }
+
     const duplicate = accounts.some(
       (item) =>
         item.id !== account.id &&

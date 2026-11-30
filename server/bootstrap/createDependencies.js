@@ -38,10 +38,33 @@ export function createDependencies({ supabase, jwtSecret, isProduction }) {
     generateTemporaryPassword
   })
   const adminNotifications = createAdminNotificationService({ supabase, loadDatabase })
-  const events = createFitPulseEvents(supabase)
-  const { createSession, authenticate, authenticateEventStream, requireRole, rateLimit } = createSessionAuth({
-    jwtSecret, loadAccount, membershipStatus
-  })
+  const sessionStore = {
+    async readAccount(userId, sessionId) {
+      const { data, error } = await supabase.rpc('read_fitpulse_session_account', {
+        p_user_id: userId,
+        p_session_id: sessionId
+      }).maybeSingle()
+      if (error) throw error
+      return data && {
+        status: data.status,
+        role: data.role,
+        authVersion: data.auth_version,
+        mustChangePassword: data.must_change_password
+      }
+    },
+    async revoke(id, expiresAt) {
+      const { error } = await supabase.rpc('revoke_fitpulse_session', {
+        p_id: id,
+        p_expires_at: new Date(expiresAt * 1000).toISOString()
+      })
+      if (error) throw error
+    }
+  }
+  const {
+    createSession, authenticate, authenticateEventStream, validateEventSession,
+    revokeSession, requireRole, rateLimit
+  } = createSessionAuth({ jwtSecret, membershipStatus, sessionStore })
+  const events = createFitPulseEvents(supabase, validateEventSession)
   const accountSeedWorkflow = new AccountSeedWorkflow({
     repository: new AccountSeedRepository({ supabase, loadDatabase, saveDatabase }),
     isProduction, passwordPolicy, passwordPolicyMessage, availablePlan, addMembershipDays
@@ -51,7 +74,8 @@ export function createDependencies({ supabase, jwtSecret, isProduction }) {
     supabase, databaseGateway, loadDatabase, loadAccount, saveDatabase,
     membershipRenewalWorkflow, memberRegistrationService, memberRegistrationWorkflow,
     adminNotifications, events,
-    createSession, authenticate, authenticateEventStream, requireRole, rateLimit,
+    createSession, authenticate, authenticateEventStream, validateEventSession,
+    revokeSession, requireRole, rateLimit,
     accountSeedWorkflow, jwtSecret, availablePlan, publicAccount, membershipStatus,
     addMembershipDays, validAccountInput, paymentMethod, emailPattern,
     passwordPolicy, passwordPolicyMessage, isRetiredPlan

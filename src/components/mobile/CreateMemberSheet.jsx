@@ -10,7 +10,15 @@ const ID_TYPES = [
   ['ephilid', 'ePhilID / Digital National ID'],
   ['drivers_license', "Driver's License"],
   ['passport', 'Philippine Passport'],
-  ['umid', 'UMID']
+  ['student_id', 'Student ID'],
+  ['umid', 'UMID (Unified Multi-Purpose ID)'],
+  ['sss_id', 'SSS ID'],
+  ['gsis_id', 'GSIS ID'],
+  ['philhealth_id', 'PhilHealth ID'],
+  ['postal_id', 'Postal ID'],
+  ['prc_id', 'PRC Professional ID'],
+  ['voters_id', "Voter's ID"],
+  ['nbi_clearance', 'NBI Clearance']
 ]
 
 const PROGRESS = [
@@ -75,7 +83,7 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
   const [localPending, setLocalPending] = useState(false)
   const [localError, setLocalError] = useState('')
   const busy = pending || localPending
-  const requiresBackSide = idType && idType !== 'passport'
+  const requiresBackSide = idType && !['passport', 'student_id'].includes(idType)
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
 
@@ -328,6 +336,7 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
               {ID_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
+          <p className="fp-verification-hint">OCR checks the selected ID label and the member's first and last name. For Student ID, keep a school/student label and the member's name readable; the back is optional.</p>
           <label className="fp-consent-row">
             <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} required />
             <span>The member agrees to an ID and face check, and to storing a facial template for sign-in.</span>
@@ -371,15 +380,15 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
               {idInputMode === 'camera' && idFront && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => { setIdFront(null); setIdBack(null); setIdSide('front') }}>Retake front</button>}
             </div>
             <div className={`fp-id-side-card ${idInputMode === 'camera' && idSide === 'back' ? 'is-active' : ''}`}>
-              <div className="fp-id-card-heading"><strong>{idType === 'passport' ? 'Photo/details page' : 'Back of ID'}</strong><span>{idPdf ? 'Included in PDF' : idType === 'passport' ? 'Not required' : idBack ? '✓ Captured' : idSide === 'back' && idInputMode === 'camera' ? '● Live' : 'Not captured'}</span></div>
-              {idPdf ? <div className="fp-id-card-empty">PDF is checked as a single document</div> : idType === 'passport' ? <div className="fp-id-card-empty">No back scan required</div> : idBack ? <img src={idBack} alt="Back of ID" /> : <div className="fp-id-card-empty">Back · reverse side</div>}
+              <div className="fp-id-card-heading"><strong>{idType === 'passport' ? 'Photo/details page' : idType === 'student_id' ? 'Back of ID (optional)' : 'Back of ID'}</strong><span>{idPdf ? 'Included in PDF' : idType === 'passport' ? 'Not required' : idType === 'student_id' && !idBack ? 'Optional' : idBack ? '✓ Captured' : idSide === 'back' && idInputMode === 'camera' ? '● Live' : 'Not captured'}</span></div>
+              {idPdf ? <div className="fp-id-card-empty">PDF is checked as a single document</div> : idBack ? <img src={idBack} alt="Back of ID" /> : !requiresBackSide ? <div className="fp-id-card-empty">{idType === 'student_id' ? 'Front is enough when the card has no useful reverse side' : 'No back scan required'}</div> : <div className="fp-id-card-empty">Back · reverse side</div>}
               {idInputMode === 'upload' && idType !== 'passport' && !idPdf && (
                 <label className="fp-id-upload-label">{idBack ? 'Replace back image' : 'Upload back image'}
                   <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => uploadIdFile(event, 'back')} />
                 </label>
               )}
               {idInputMode === 'camera' && idBack && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => { setIdBack(null); setIdSide('back') }}>Retake back</button>}
-              {idInputMode === 'camera' && idType !== 'passport' && idFront && !idBack && idSide !== 'back' && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => setIdSide('back')}>Scan back of ID</button>}
+              {idInputMode === 'camera' && idType !== 'passport' && idFront && !idBack && idSide !== 'back' && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => setIdSide('back')}>{idType === 'student_id' ? 'Scan optional back' : 'Scan back of ID'}</button>}
             </div>
           </div>
           {idInputMode === 'camera' && (idSide === 'front' || idSide === 'back') && (
@@ -395,7 +404,7 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
               onCapture={idSide === 'front' ? captureFront : captureBack}
             />
           )}
-          {idInputMode === 'camera' && idSide === 'done' && <p className="fp-verification-hint" role="status">{idFront ? 'Front captured. ' : ''}{requiresBackSide && !idBack ? 'Choose Scan back of ID when ready; the camera will not open automatically.' : 'Both required sides are ready. Select Verify ID and continue.'}</p>}
+          {idInputMode === 'camera' && idSide === 'done' && <p className="fp-verification-hint" role="status">{idFront ? 'Front captured. ' : ''}{requiresBackSide && !idBack ? 'Choose Scan back of ID when ready; the camera will not open automatically.' : idType === 'student_id' && !idBack ? 'The back is optional. Select Verify ID and continue, or scan the back if it contains useful details.' : 'The required ID photo(s) are ready. Select Verify ID and continue.'}</p>}
           {idInputMode === 'upload' && <p className="fp-verification-hint" role="status">Uploaded IDs undergo the same name, ID-type, and portrait verification. Uploading an ID does not bypass the live face check, and the step will not continue until you select Verify ID and continue.</p>}
           <div className="fp-verification-footer">
             <p>{idInputMode === 'camera' ? 'Auto-capture begins only after an ID is detected and the quality and hold-still checks pass. Starting the back scan remains manual.' : uploadReady ? 'Required upload(s) are present. Select Verify ID and continue to validate the document before moving to the next step.' : requiresBackSide ? 'Upload the front and back images, or upload one PDF, before continuing.' : 'Upload the ID image, or upload one PDF, before continuing.'}</p>

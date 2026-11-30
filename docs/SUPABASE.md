@@ -47,18 +47,39 @@ membership QR, and a temporary password shown once to the administrator. The API
 enforces the first-password-change flag. Welcome emails are optional when SMTP is
 configured; email failure does not delete a successfully created member.
 
-Profile updates synchronize cloud Auth email and the profile email. Password changes
+Name and contact updates keep the profile and Auth metadata in sync. Email changes
+require the current password and confirmation from both email inboxes. Password changes
 clear the forced-change flag and invalidate older FitPulse sessions. Recovery uses
 one-use Supabase recovery hashes, or a verified recovery session whose ID is consumed
 to prevent refreshed-token replay. Ordinary login tokens cannot reset passwords.
-When using Supabase's built-in recovery email delivery, add the frontend reset URL
-(for example `http://localhost:5173/reset-password`) to the project's Auth redirect
-allowlist. FitPulse does not use the reference's incomplete PKCE code exchange.
+When using Supabase's built-in recovery email delivery, set the API's `CLIENT_URL`
+to the frontend base URL and add the resulting recovery callback to the project's
+Auth redirect allowlist. Also allow `CLIENT_URL` itself for email-change confirmations.
+FitPulse sends `${CLIENT_URL}/?route=reset-password` and
+supports Supabase's PKCE code callback. For local development, allow
+`http://localhost:5173/?route=reset-password`. For GitHub Pages, include the
+project base path, such as `https://<owner>.github.io/<repo>/?route=reset-password`.
+If a custom recovery email template is used, its link must honor the requested
+redirect URL (`{{ .RedirectTo }}`).
 
 Membership dates/QR, attendance, payment ledgers, equipment, settings, and photos
 remain in local storage during this account migration. Weekly costs ₱200 and lasts
 exactly 7 days; all expiry timestamps use elapsed plan days and display Asia/Manila.
 An active cloud identity never reactivates an inactive local membership.
+
+Apply only migrations whose equivalent SQL is not already installed in this Supabase
+project. TEAM's `034_revoke_fitpulse_sessions.sql` matches the reference session
+revocation migration, and TEAM's `035_single_use_member_qr.sql` is the renumbered
+reference single-use QR migration. If you already ran those SQL files, skip them.
+Apply `036_qr_scan_rejections.sql` only if the reference timestamped rejection
+migration is not already installed. Verify session-function permissions with the
+read-only `supabase/checks/session_revocation.sql` query. Older FitPulse login tokens
+without a per-session ID require users to sign in once after the session update.
+
+Apply `037_sync_fitpulse_auth_credentials.sql` once when upgrading from the reference
+Auth credential trigger. It replaces that trigger with TEAM-compatible confirmed-email
+sync; it does not need to be rerun. TEAM's Tesseract OCR and ID support remain in
+`server/biometrics/verify.py`.
 
 Run `npm run test:server`, `npm run test:supabase`, and `npm run test:supabase:api`
 for isolated local, provider service, and API integration checks. The API integration

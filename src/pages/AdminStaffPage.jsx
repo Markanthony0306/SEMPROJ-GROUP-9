@@ -1,4 +1,5 @@
 import AdminDashboardSection from '../components/admin/AdminDashboardSection'
+import AdminDashboard from '../components/admin/dashboard/AdminDashboard'
 import AdminAnalytics from '../components/admin/analytics/AdminAnalytics'
 import AdminMembersSection from '../components/admin/AdminMembersSection'
 import AdminEquipmentSection from '../components/admin/AdminEquipmentSection'
@@ -70,6 +71,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
   const [query, setQuery] = useState('')
   const [onlyExpiring, setOnlyExpiring] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [recordsReady, setRecordsReady] = useState(false)
   const [pending, setPending] = useState(false)
   const actionLock = useRef(false)
   const loadVersion = useRef(0)
@@ -112,6 +114,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
           ...settings,
           notificationState: notifications
         })
+        setRecordsReady(true)
         setError('')
         return true
       } catch (cause) {
@@ -362,7 +365,17 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
     )
   }
   const content = {
-    Dashboard: (
+    Dashboard: currentUser?.role === 'admin' ? (
+      <AdminDashboard
+        key={currentUser.id}
+        token={token}
+        userId={currentUser.id}
+        revision={data}
+        eventId={latestEvent?.id}
+        onCreateMember={() => setModal({ kind: 'create' })}
+        onReports={() => setSection('Reports')}
+      />
+    ) : (
       <AdminDashboardSection
         currentUser={currentUser}
         setModal={setModal}
@@ -516,6 +529,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       dialogs={dialogs}
       notificationCount={loading ? 0 : data.notificationState.notifications.length}
       loading={loading}
+      dataReady={recordsReady}
     >
       {loading && (
         <p className="dashboard-feedback" role="status">

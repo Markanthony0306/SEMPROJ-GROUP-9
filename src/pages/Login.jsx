@@ -3,6 +3,7 @@ import { useTheme } from '../components/brand/useTheme'
 import Dialog from '../components/Dialog'
 import Spinner from '../components/Spinner'
 import HeartRateLoader from '../components/HeartRateLoader'
+import DoodleBackground from '../components/DoodleBackground'
 import { apiRequest } from '../utils/api'
 import { gorillaEvents } from '../../shared/gorillaEvents'
 import './Login.css'
@@ -284,7 +285,8 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div id="login">
+    <div id="login" className="login-with-doodles">
+      <DoodleBackground />
       <button
         className="ib theme-fab"
         type="button"

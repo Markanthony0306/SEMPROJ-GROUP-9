@@ -1,8 +1,11 @@
 import { createFitPulseApp } from './bootstrap/createFitPulseApp.js'
+import { checkSessionDatabase } from './bootstrap/checkSessionDatabase.js'
+import { supabase } from './lib/supabase.js'
 
 const { app, port, accountSeedWorkflow, startReminders, startRockyAlerts } = createFitPulseApp()
 
-export const serverReady = accountSeedWorkflow.run()
+export const serverReady = checkSessionDatabase(supabase)
+  .then(() => accountSeedWorkflow.run())
   .then(() => {
     const server = app.listen(port, () => {
       console.log(`FitPulse API listening on ${port}`)

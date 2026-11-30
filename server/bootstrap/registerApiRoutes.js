@@ -21,6 +21,7 @@ import { membershipRenewalRoutes } from '../routes/membershipRenewal.js'
 import { memberRegistrationRoutes } from '../routes/memberRegistration.js'
 import { eventRoutes } from '../routes/events.js'
 import { analyticsRoutes } from '../routes/analytics.js'
+import { motivationRoutes } from '../routes/motivation.js'
 import { identityVerificationRoutes } from '../routes/identityVerification.js'
 
 /** Route registration order is intentionally identical to the original server.js. */
@@ -29,7 +30,7 @@ export function registerApiRoutes(app, dependencies, config) {
     supabase, loadDatabase, loadAccount, saveDatabase,
     membershipRenewalWorkflow, memberRegistrationService, memberRegistrationWorkflow,
     adminNotifications, events,
-    createSession, authenticate, authenticateEventStream, requireRole, rateLimit,
+    createSession, authenticate, authenticateEventStream, revokeSession, requireRole, rateLimit,
     availablePlan, publicAccount, validAccountInput, paymentMethod, emailPattern,
     passwordPolicy, passwordPolicyMessage, isRetiredPlan, jwtSecret: biometricJwtSecret
   } = dependencies
@@ -45,6 +46,7 @@ export function registerApiRoutes(app, dependencies, config) {
   }))
   app.use('/api', reportRoutes({ authenticate, requireRole, loadDatabase, supabase, rateLimit, emitEvent }))
   app.use('/api', analyticsRoutes({ authenticate, requireRole, supabase }))
+  app.use('/api', motivationRoutes({ authenticate }))
   app.use('/api', notificationRoutes({
     authenticate, requireRole, rateLimit, notifications: adminNotifications
   }))
@@ -136,7 +138,7 @@ export function registerApiRoutes(app, dependencies, config) {
 
   registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, passwordPolicy, passwordPolicyMessage, supabase, createAuthClient: createSupabaseAuthClient, clientUrl })
 
-  registerCurrentUserRoutes(app, { authenticate, loadAccount, publicAccount })
+  registerCurrentUserRoutes(app, { authenticate, revokeSession, loadAccount, publicAccount, events })
 
   registerMembershipPlanRoutes(app, { authenticate, requireRole, supabase, isRetiredPlan })
 
@@ -146,7 +148,18 @@ export function registerApiRoutes(app, dependencies, config) {
 
   registerSettingsRoutes(app, { authenticate, requireRole, loadDatabase, saveDatabase })
 
-  registerProfileUpdateRoutes(app, { authenticate, validAccountInput, supabase, loadDatabase, publicAccount })
+  registerProfileUpdateRoutes(app, {
+    authenticate,
+    validAccountInput,
+    supabase,
+    loadDatabase,
+    publicAccount,
+    rateLimit,
+    createAuthClient: createSupabaseAuthClient,
+    clientUrl,
+    emailPattern,
+    loadAccount
+  })
 
   registerChangePasswordRoutes(app, { authenticate, rateLimit, passwordPolicy, passwordPolicyMessage, supabase, loadDatabase, saveDatabase, createAuthClient: createSupabaseAuthClient, createSession })
 
