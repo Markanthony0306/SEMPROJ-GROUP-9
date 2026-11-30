@@ -14,46 +14,19 @@ export class ProfileUpdateWorkflow {
     this.service.validateRequest(body)
 
     // STEP 2: Load the current profile.
-    const database = await this.repository.loadAccounts()
+    const account = await this.repository.loadAccount(actorId)
 
-    const account = database.accounts.find(
-      (item) => item.id === actorId
-    )
-
-    // STEP 3: Validate inputs and duplicate emails.
+    // Validate the editable profile details.
     const prepared = this.service.prepare(
       account,
-      database.accounts,
       body
     )
 
     const {
       input,
       previousName,
-      previousEmail,
-      emailChanged,
       needsAuthUpdate
     } = prepared
-
-    const { data: existingProfile, error: lookupError } =
-      await this.repository.findDuplicateEmail(
-        input.email,
-        account.id
-      )
-
-    if (lookupError) {
-      throw new ProfileUpdateError(
-        'Unable to verify the email address.',
-        503
-      )
-    }
-
-    if (existingProfile) {
-      throw new ProfileUpdateError(
-        'An account with this email already exists.',
-        409
-      )
-    }
 
     if (needsAuthUpdate && !account.authUserId) {
       throw new ProfileUpdateError(
@@ -66,10 +39,7 @@ export class ProfileUpdateWorkflow {
     let authUpdated = false
 
     if (needsAuthUpdate) {
-      const updates = this.service.buildAuthUpdates(
-        input,
-        emailChanged
-      )
+      const updates = this.service.buildAuthUpdates(input)
 
       const { error: authError } =
         await this.repository.updateAuthUser(
@@ -84,7 +54,7 @@ export class ProfileUpdateWorkflow {
         )
 
         throw new ProfileUpdateError(
-          'Unable to update your logindetails.',
+          'Unable to update your login details.',
           503
         )
       }
@@ -117,11 +87,6 @@ export class ProfileUpdateWorkflow {
             user_metadata: { name: previousName }
           }
 
-          if (emailChanged) {
-            rollback.email = previousEmail
-            rollback.email_confirm = true
-          }
-
           const { error: rollbackError } =
             await this.repository.updateAuthUser(
               account.authUserId,
@@ -148,7 +113,7 @@ export class ProfileUpdateWorkflow {
       )
 
       throw new ProfileUpdateError(
-        'Unable to complete the profile update. If your login details changed, contact the administrator before retrying.',
+        'Unable to save your profile. Try again or contact the front desk.',
         503
       )
     }

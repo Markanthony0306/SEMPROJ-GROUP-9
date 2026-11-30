@@ -1,0 +1,576 @@
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../../../assets/pixelify-sans.woff2') format('woff2');
+}
+/* Keep the sidebar legible across both FitPulse themes. */
+.app.admin-app aside#fitpulse-sidebar {
+  background: var(--card);
+  color: var(--text);
+}
+.admin-app #fitpulse-sidebar :is(.nav, .sidebar-profile, .sidebar-profile small, .brand) {
+  color: var(--text);
+}
+.admin-app #fitpulse-sidebar .sidebar-profile small {
+  color: var(--muted);
+}
+.admin-app #fitpulse-sidebar .nav.on {
+  background: var(--ui-action-gradient);
+  color: #fff;
+}
+.app .dashboard-page-title {
+  padding: 0;
+}
+.pulse-dashboard {
+  --surface: var(--card);
+  --ink: var(--text);
+  --secondary: var(--muted);
+  --plot-navy: #003049;
+  --line: #c2cdd2;
+  --analytics-navy: var(--plot-navy);
+  --analytics-grid: var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 16px;
+}
+[data-theme='dark'] .pulse-dashboard {
+  --plot-navy: #75acc8;
+  --line: #375465;
+}
+.pulse-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 155fr) minmax(0, 322fr);
+  grid-template-rows: minmax(0, 246fr) minmax(0, 232fr) minmax(0, 190fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  color: var(--ink);
+}
+.pulse-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  background: var(--surface);
+  padding: clamp(14px, 1.35vw, 24px);
+  box-shadow:
+    6px 6px 14px var(--admin-shadow),
+    -4px -4px 11px var(--admin-highlight),
+    inset 1px 1px 2px var(--admin-highlight);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pulse-card h2 {
+  color: var(--ink);
+  margin: 0;
+  font-size: clamp(17px, 1.3vw, 23px);
+  line-height: 1.2;
+  font-weight: 650;
+}
+.pulse-card small,
+.pulse-empty,
+.pulse-quote footer,
+.pulse-events time {
+  color: var(--secondary);
+}
+.pulse-card small {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.pulse-empty {
+  margin: auto 0;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.pulse-top {
+  display: grid;
+  grid-template-columns: minmax(0, 188fr) minmax(0, 121fr);
+  min-height: 0;
+  gap: 18px;
+}
+.pulse-timeline {
+  grid-row: 1 / span 3;
+}
+.pulse-timeline-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin-block: 14px;
+}
+.pulse-events,
+.pulse-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.pulse-event {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  padding: 12px 0;
+  font-size: 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pulse-event i,
+.pulse-legend i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 4px;
+  background: #228351;
+}
+.pulse-event.payment i {
+  background: #f77f00;
+}
+.pulse-event.upcoming i {
+  background: #fcbf49;
+}
+.pulse-event:is(.expired, .invalid, .maintenance) i {
+  background: #d62828;
+}
+.pulse-event[aria-pressed='true'] i {
+  background: transparent;
+  border: 1px solid var(--secondary);
+}
+.pulse-event[aria-pressed='true'] {
+  color: var(--secondary);
+}
+.pulse-events time {
+  display: block;
+  font-size: 11px;
+  margin-top: 5px;
+}
+.pulse-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pulse-actions button {
+  flex: auto;
+  border-radius: 14px;
+  padding: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.pulse-mailbox {
+  display: block;
+  align-self: center;
+  width: clamp(120px, 13vw, 190px);
+  height: clamp(100px, 17vh, 160px);
+  object-fit: contain;
+  flex: none;
+  margin-block: 0 18px;
+}
+.pulse-event:hover,
+.admin-app .fitpulse-text-button:hover {
+  color: #d62828;
+}
+.pulse-card.pulse-motivation {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #143b43;
+  color: #fff9e9;
+}
+.pulse-motivation-background,
+.pulse-motivation::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pulse-motivation-background {
+  z-index: -2;
+}
+.pulse-motivation-background img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+  image-rendering: pixelated;
+}
+.pulse-motivation::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #092b39df, #092b3994);
+}
+.pulse-motivation-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pulse-motivation .pulse-motivation-heading h2 {
+  min-width: 0;
+  color: #fff9e9;
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 600;
+  font-size: clamp(18px, 1.5vw, 25px);
+  line-height: 1.15;
+}
+.pulse-motion-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid #fff9e963;
+  border-radius: 50%;
+  background: #092b397a;
+  color: #fff9e9;
+  cursor: pointer;
+  transition: background 150ms ease-out;
+}
+.pulse-motion-toggle:hover {
+  background: #092b39e6;
+}
+.pulse-motion-toggle:focus-visible,
+.pulse-quote a:focus-visible {
+  outline: 2px solid #ffd28a;
+  outline-offset: 4px;
+}
+.pulse-quote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+.pulse-quote blockquote {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.pulse-quote-marquee {
+  overflow: hidden;
+  padding-block: 8px;
+  animation: pulse-typewriter 1.6s steps(40, end) both;
+}
+.pulse-quote-track {
+  display: flex;
+  width: max-content;
+  animation: pulse-quote-scroll 24s 1.6s linear infinite;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: clamp(23px, 2vw, 34px);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.pulse-quote-track > span {
+  flex: none;
+  padding-inline-end: 64px;
+  font-family: inherit;
+}
+.pulse-motivation:is(:hover, :focus-within) .pulse-quote-track,
+.pulse-motivation[data-paused='true'] :is(.pulse-quote-track, .pulse-quote-marquee) {
+  animation-play-state: paused;
+}
+.pulse-motivation[data-paused='true'] .pulse-quote-marquee {
+  animation: none;
+}
+.pulse-quote footer {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin-top: 12px;
+  color: #fff1ce;
+}
+.pulse-motivation .pulse-empty {
+  color: #fff1ce;
+}
+@keyframes pulse-typewriter {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes pulse-quote-scroll {
+  to { transform: translateX(-50%); }
+}
+.pulse-ring-group {
+  display: flex;
+  gap: clamp(7px, 0.8vw, 14px);
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  flex-wrap: wrap;
+}
+.pulse-ring {
+  position: relative;
+  width: min(44%, 124px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+}
+.pulse-ring canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+.pulse-ring canvas[hidden] { display: none; }
+.pulse-track {
+  stroke: var(--line);
+}
+.pulse-ring-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.pulse-legend {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.pulse-legend li {
+  display: flex;
+  gap: 5px;
+  text-transform: capitalize;
+}
+.pulse-legend b {
+  display: block;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.pulse-card .pulse-note {
+  font-size: 10px;
+  line-height: 1.25;
+}
+.pulse-series-key {
+  display: flex;
+  justify-content: flex-end;
+  gap: 15px;
+  font-size: 11px;
+}
+.pulse-series-key span::before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  margin: 0 5px 3px 0;
+  border-top: 3px solid var(--plot-navy);
+}
+.pulse-series-key span:last-child::before {
+  border-top: 3px dashed #f77f00;
+}
+.pulse-growth,
+.pulse-week {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.pulse-growth {
+  position: relative;
+  min-height: 128px;
+}
+.pulse-growth[hidden] {
+  display: none;
+}
+.pulse-chart-error {
+  color: var(--ui-error);
+  font-size: 12px;
+  line-height: 1.5;
+  flex-basis: 100%;
+}
+.pulse-growth-fallback {
+  margin-top: 10px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.pulse-growth-fallback :is(th, td) { padding: 4px; }
+.pulse-growth-fallback caption { text-align: left; margin-bottom: 4px; }
+.pulse-quote a {
+  display: inline-block;
+  min-height: 32px;
+  padding-block: 6px;
+  color: #fff1ce;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: left calc(100% - 4px);
+  background-repeat: no-repeat;
+  background-size: 0 1px;
+  transition: color 150ms ease-out, background-size 150ms ease-out, transform 150ms ease-out;
+}
+.pulse-quote a:is(:hover, :focus-visible) {
+  color: #ffd28a;
+  background-size: 100% 1px;
+  transform: translateY(-1px);
+}
+.pulse-card-placeholder {
+  flex: 1;
+  min-height: 64px;
+}
+.pulse-growth text,
+.pulse-week text {
+  fill: var(--secondary);
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.pulse-gridline {
+  stroke: var(--line);
+}
+.pulse-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.pulse-bottom section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.pulse-bottom section + section {
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid var(--line);
+}
+@media (min-width: 1025px) {
+  /* Reserve the lower right corner for Rocky's default resting position. */
+  .pulse-bottom section:last-child .pulse-ring-group {
+    padding-inline-end: clamp(44px, 5vw, 75px);
+  }
+  .app.admin-app:has(.pulse-layout) main {
+    height: calc(100dvh - 2 * var(--dashboard-padding));
+  }
+  .app.admin-app:has(.pulse-layout) .dashboard-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .app.admin-app #view:has(.pulse-layout) {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .app.admin-app .pulse-dashboard {
+    flex: 1;
+  }
+}
+@media (max-width: 1024px) {
+  .pulse-layout,
+  .pulse-top,
+  .pulse-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .pulse-card {
+    padding: 20px;
+    overflow: visible;
+  }
+  .pulse-timeline-scroll {
+    max-height: 300px;
+  }
+  .pulse-quote {
+    min-height: 128px;
+  }
+  .pulse-ring-group {
+    min-height: 110px;
+  }
+  .pulse-growth {
+    max-height: 185px;
+  }
+  .pulse-week {
+    max-height: 140px;
+  }
+  .pulse-bottom section + section {
+    padding: 15px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-card.pulse-motivation {
+    overflow-y: auto;
+  }
+  .pulse-motivation .pulse-quote {
+    flex: none;
+    display: block;
+    min-height: 0;
+    padding-block: 16px;
+  }
+  .pulse-quote-marquee,
+  .pulse-quote-track {
+    animation: none;
+  }
+  .pulse-quote-track {
+    display: block;
+    width: auto;
+    font-size: clamp(22px, 2vw, 30px);
+  }
+  .pulse-quote-track > span {
+    padding: 0;
+  }
+  .pulse-quote-track > span[aria-hidden],
+  .pulse-motion-toggle {
+    display: none;
+  }
+  .pulse-quote a {
+    transition: none;
+  }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+  .app.admin-app:has(.pulse-layout) {
+    display: flex;
+    flex-direction: column;
+  }
+  .app.admin-app:has(.pulse-layout) aside#fitpulse-sidebar {
+    position: static;
+    transform: none;
+    visibility: visible;
+    flex-direction: row;
+    width: 100%;
+    height: auto;
+    padding: 8px;
+    align-items: center;
+    gap: 4px;
+  }
+  .admin-app:has(.pulse-layout) aside .logo,
+  .admin-app:has(.pulse-layout) #menuBtn {
+    display: none;
+  }
+  .admin-app:has(.pulse-layout) #nav {
+    flex: 1;
+    flex-direction: row;
+    overflow: auto;
+  }
+  .admin-app:has(.pulse-layout) #nav button {
+    flex: none;
+  }
+  .admin-app:has(.pulse-layout) .sidebar-footer {
+    display: flex;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .admin-app:has(.pulse-layout) .sidebar-profile-copy,
+  .admin-app:has(.pulse-layout) .sidebar-footer .nav span {
+    display: none;
+  }
+}

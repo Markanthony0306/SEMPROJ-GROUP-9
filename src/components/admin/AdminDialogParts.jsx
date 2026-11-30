@@ -1,6 +1,6 @@
 import Dialog from '../Dialog'
 
-export function Modal({ title, children, onClose, busy, error, className, invalidField, dismissOnBackdrop, dismissOnEscape }) {
+export function Modal({ title, children, onClose, busy, error, className, invalidField, dismissOnBackdrop, dismissOnEscape, showPending = true }) {
   // Dialog handles mobile focus without adding a second form or submit path.
   return (
     <Dialog
@@ -17,10 +17,8 @@ export function Modal({ title, children, onClose, busy, error, className, invali
           {error}
         </p>
       )}
-      {busy && (
-        <p className="form-help" role="status">
-          Saving...
-        </p>
+      {busy && showPending && (
+        <p className="form-help" role="status">Saving…</p>
       )}
       <fieldset className="modal-fields" disabled={busy}>
         {children}

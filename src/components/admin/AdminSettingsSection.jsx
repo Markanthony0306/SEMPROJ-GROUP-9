@@ -1,12 +1,15 @@
 import ProfilePhoto from '../ProfilePhoto'
+import ProfileEmailChange from '../ProfileEmailChange'
 import PasswordChangeForm from '../PasswordChangeForm'
 import { RockyPreference } from '../gorilla/GorillaAssistant'
 import { useContext } from 'react'
 import { DashboardSheetContext } from '../Dialog'
+import { DashboardDataContext } from '../DashboardDataContext'
 
 export default function AdminSettingsSection({ currentUser, setCurrentUser, profile, pending, loading, settings, data }) {
   // The mobile settings screen can opt in to automatic reminder delivery.
   const mobile = useContext(DashboardSheetContext)
+  const { ready } = useContext(DashboardDataContext)
   return (
       <section className="grid g2">
         <article className="card clay">
@@ -23,21 +26,11 @@ export default function AdminSettingsSection({ currentUser, setCurrentUser, prof
                 required
               />
             </label>
-            <label className="field">
-              Email
-              <input
-                className="clay-in"
-                name="email"
-                defaultValue={currentUser?.email}
-                type="email"
-                autoComplete="email"
-                required
-              />
-            </label>
             <button className="btn" disabled={pending || loading}>
               {pending ? 'Saving...' : 'Save profile'}
             </button>
           </form>
+          <ProfileEmailChange email={currentUser?.email} />
         </article>
         <article className="card clay">
           <h2>Change Password</h2>
@@ -46,7 +39,7 @@ export default function AdminSettingsSection({ currentUser, setCurrentUser, prof
         <RockyPreference />
         <article className="card clay">
           <h2>Gym Preferences</h2>
-          <form onSubmit={settings} className="mf">
+          {ready ? <form onSubmit={settings} className="mf">
             <label className="field">
               Gym name
               <input className="clay-in" name="gym" defaultValue={data.settings.gym} />
@@ -69,7 +62,9 @@ export default function AdminSettingsSection({ currentUser, setCurrentUser, prof
             <button className="btn" disabled={pending || loading}>
               {pending ? 'Saving...' : 'Save preferences'}
             </button>
-          </form>
+          </form> : <p className="form-help" aria-busy={loading}>
+            {loading ? '—' : 'Preferences unavailable. Retry above.'}
+          </p>}
         </article>
       </section>
   )

@@ -1,14 +1,8 @@
 import { Icon } from './DashboardShell'
 import { RecordDeleteButton } from './RecordDeleteControls'
+import { displayDateTime } from '../utils/displayDate'
 
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleString('en-PH', {
-        timeZone: 'Asia/Manila',
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      })
-    : 'Not recorded'
+const formatDate = (value) => displayDateTime(value, 'Not recorded')
 export default function AdminNotifications({
   state,
   canManage,
@@ -16,6 +10,8 @@ export default function AdminNotifications({
   onDelete,
   onReview
 }) {
+  const ready = state.ready !== false && !state.issue
+  const emptyMessage = (message) => state.issue ? 'Reminders unavailable.' : ready ? message : '—'
   const membership = state.notifications.filter((item) => item.kind === 'membership')
   const equipment = state.notifications.filter((item) => item.kind === 'equipment')
   const clearButton = (group, items, scopeLabel) =>
@@ -39,6 +35,7 @@ export default function AdminNotifications({
     )
   return (
     <>
+      {state.issue && <p className="dashboard-feedback is-error" role="alert">{state.issue}</p>}
       <section className="grid g2 notification-columns">
         <article className="card clay">
           <div className="record-section-heading">
@@ -62,7 +59,9 @@ export default function AdminNotifications({
               ))}
             </ul>
           ) : (
-            <p className="admin-empty">No membership reminders in your notification list.</p>
+            <p className="admin-empty" aria-busy={!ready && !state.issue}>
+              {emptyMessage('No membership reminders in your notification list.')}
+            </p>
           )}
         </article>
         <article className="card clay">
@@ -89,7 +88,9 @@ export default function AdminNotifications({
               ))}
             </ul>
           ) : (
-            <p className="admin-empty">No equipment reminders in your notification list.</p>
+            <p className="admin-empty" aria-busy={!ready && !state.issue}>
+              {emptyMessage('No equipment reminders in your notification list.')}
+            </p>
           )}
         </article>
       </section>

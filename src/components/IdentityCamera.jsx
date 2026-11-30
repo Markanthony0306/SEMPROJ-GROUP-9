@@ -40,7 +40,7 @@ function changeFromPrevious(current, last) {
 export default function IdentityCamera({ instruction, facingMode = 'user', onCapture, disabled = false, overlay = '', side = '', captureLabel = 'Capture photo', guide = null, autoCapture = false }) {
   const video = useRef(null)
   const stream = useRef(null)
-  const motion = useRef({ neutral: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 })
+  const motion = useRef({ neutral: null, neutralYaw: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 })
   const captureSent = useRef(false)
   const onCaptureRef = useRef(onCapture)
   onCaptureRef.current = onCapture
@@ -96,7 +96,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
   useEffect(() => { captureSent.current = false }, [guideType, guideStage, guideTicket, guideChallenge, guideIdType, guideFirstName, guideLastName, deviceId])
 
   useEffect(() => {
-    motion.current = { neutral: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 }
+    motion.current = { neutral: null, neutralYaw: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 }
     setLiveReady(!guideType)
     setLiveMessage('Starting live image check…')
     if (!ready || !guideType || disabled) return
@@ -152,10 +152,11 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
           } else if (!state.neutral) {
             if (Math.abs(angle) < .13) {
               state.neutral = photo
+              state.neutralYaw = angle
               setLiveMessage(`Face centered. Now turn ${guideStage.toUpperCase()} slowly.`)
             } else setLiveMessage('Look straight at the camera first, then turn your head.')
           } else {
-            const turned = Math.abs(angle) > .20
+            const turned = Math.abs(angle) > .20 && Math.abs(angle - state.neutralYaw) >= .20
             const opposite = oppositeYaw == null || angle * oppositeYaw < 0
             if (turned && opposite) {
               state.count++

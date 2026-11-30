@@ -4,6 +4,7 @@ import { gorillaEvents } from '../../shared/gorillaEvents.js'
 import { emitPayment } from '../services/fitPulseEvents.js'
 import { readEnrollmentTicket, consumeEnrollmentTicket, assertSameMember, validEmbedding } from '../services/identityProof.js'
 import { BiometricError } from '../services/biometricEngine.js'
+import { FACE_API_MODEL } from '../services/faceTemplate.js'
 
 import {
   MemberRegistrationError
@@ -58,7 +59,7 @@ export function memberRegistrationRoutes({
 
         // Member creation requires a signed, server-verified ID/face proof.
         const enrollment = readEnrollmentTicket(body.enrollmentProof, 'member_enrollment')
-        if (enrollment.actorId !== req.user.id || !validEmbedding(enrollment.embedding))
+        if (enrollment.actorId !== req.user.id || enrollment.model !== FACE_API_MODEL || !validEmbedding(enrollment.embedding))
           throw new BiometricError('Member ID and facial verification must finish first.', 'INVALID_VERIFICATION', 403)
         assertSameMember(enrollment, preliminaryInput)
 

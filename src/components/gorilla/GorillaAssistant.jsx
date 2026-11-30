@@ -9,6 +9,7 @@ import {
   useState
 } from 'react'
 import { gorillaEvents, gorillaTitles } from '../../../shared/gorillaEvents'
+import { displayDateTime } from '../../utils/displayDate'
 import { apiRequest, apiUrl } from '../../utils/api'
 import { useAuth } from '../../auth/AuthContext'
 import GorillaArt from './GorillaArt'
@@ -34,14 +35,6 @@ const DESTINATIONS = {
   [gorillaTitles.equipmentUpdated]: 'Equipment'
 }
 const ALERT_SECTIONS = new Set([...Object.values(DESTINATIONS), 'Membership', 'Reports'])
-const timeFormat = new Intl.DateTimeFormat('en-PH', {
-  timeZone: 'Asia/Manila',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true
-})
 
 export function useGorilla() {
   return useContext(GorillaContext)
@@ -148,12 +141,12 @@ function constrain(position, view) {
   return { x, y: clamp(position.y, firstRow, lastRow) }
 }
 
-function avoidMobileActions(position, view) {
+function avoidActions(position, view) {
   const bounded = constrain(position, view)
-  if (!view.mobile) return bounded
-  const controls = Array.from(document.querySelectorAll(
-    '.fitpulse-mobile-scroll :is(button.btn, a.btn, [data-rocky-avoid])'
-  ), (control) => control.getBoundingClientRect()).filter((rect) =>
+  const selector = view.mobile
+    ? '.fitpulse-mobile-scroll :is(button.btn, a.btn, [data-rocky-avoid])'
+    : '.dashboard-stage :is(.table-cell-actions button, [data-rocky-avoid])'
+  const controls = Array.from(document.querySelectorAll(selector), (control) => control.getBoundingClientRect()).filter((rect) =>
     rect.width > 0 && rect.height > 0 && rect.bottom > (view.header?.bottom ?? 0) &&
     rect.top < (view.bar?.top ?? view.height)
   )
@@ -218,6 +211,7 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
     if (!token || !eventsUrl) return
     const controller = new AbortController()
     let retry
+    let retryDelay = 1200
     let source
     const path = eventsUrl.replace(/^\/api(?=\/)/, '')
     let syncing = false
@@ -244,6 +238,13 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
         syncing = false
       }
     }
+    // Back off during account-service outages while keeping live alerts recoverable.
+    const reconnect = () => {
+      if (controller.signal.aborted) return
+      window.clearTimeout(retry)
+      retry = window.setTimeout(connect, retryDelay)
+      retryDelay = Math.min(60000, retryDelay * 2)
+    }
     const connect = async () => {
       try {
         const { ticket, expiresAt } = await apiRequest(`${path}/ticket`, {
@@ -255,7 +256,7 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
         const url = new URL(apiUrl(path), window.location.origin)
         url.searchParams.set('ticket', ticket)
         source = new EventSource(url.href)
-        source.onopen = syncHistory
+        source.onopen = () => { retryDelay = 1200; void syncHistory() }
         source.onmessage = (event) => {
           try {
             notify(JSON.parse(event.data), event.lastEventId)
@@ -267,15 +268,15 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
           // Allow native retries while the ticket can still authenticate.
           if (source.readyState !== EventSource.CLOSED && Date.now() < expiresAt) return
           source.close()
-          retry = window.setTimeout(connect, 1200)
+          reconnect()
         }
       } catch (error) {
         if (!controller.signal.aborted && ![401, 403, 404].includes(error.status))
-          retry = window.setTimeout(connect, 5000)
+          reconnect()
       }
     }
     if (typeof EventSource !== 'undefined') void connect()
-    void syncHistory()
+    else void syncHistory()
     const historyTimer = window.setInterval(syncHistory, 30_000)
     return () => {
       controller.abort()
@@ -295,6 +296,7 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
   const [queue, setQueue] = useState([])
   const [latestEvent, setLatestEvent] = useState(null)
   const [mode, setMode] = useState('')
+  const [undoHide, setUndoHide] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [stored, setStored] = useState(readPosition)
@@ -398,19 +400,19 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
   }, [view.bar != null])
 
   useEffect(() => {
-    if (!view.mobile || !enabled || dragging) {
+    if (!enabled || dragging) {
       setClearOfControls(null)
       return
     }
-    const scroller = document.querySelector('.fitpulse-mobile-scroll')
-    const content = scroller?.querySelector('.fitpulse-mobile-content')
+    const scroller = document.querySelector('.fitpulse-mobile-scroll') || window
+    const content = document.querySelector('.fitpulse-mobile-content, .dashboard-stage')
     if (!content) return
 
     let frame
     const update = () => {
       window.cancelAnimationFrame(frame)
       frame = window.requestAnimationFrame(() => {
-        const next = avoidMobileActions({ x: desired.x, y: desired.y }, view)
+        const next = avoidActions({ x: desired.x, y: desired.y }, view)
         setClearOfControls((previous) =>
           previous?.x === next.x && previous?.y === next.y ? previous : next
         )
@@ -418,11 +420,14 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
     }
     const observer = new ResizeObserver(update)
     observer.observe(content)
+    const changes = new MutationObserver(update)
+    changes.observe(content, { childList: true, subtree: true })
     scroller.addEventListener('scroll', update, { passive: true })
     update()
     return () => {
       window.cancelAnimationFrame(frame)
       observer.disconnect()
+      changes.disconnect()
       scroller.removeEventListener('scroll', update)
     }
   }, [desired.x, desired.y, dragging, enabled, view])
@@ -516,7 +521,7 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
     drag.current = null
     if (!start.moved) return
     ignoreClick.current = true
-    const next = avoidMobileActions(start.last, viewport())
+    const next = avoidActions(start.last, viewport())
     setStored(next)
     setClearOfControls(next)
     setDragging(false)
@@ -558,6 +563,7 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
   const setEnabled = useCallback((value) => {
     setInbox((previous) => ({ ...previous, enabled: value }))
     setMode('')
+    setUndoHide(!value)
   }, [])
   const toggleList = useCallback(() => {
     setMode((current) => (current === 'list' ? '' : 'list'))
@@ -606,6 +612,25 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
   return (
     <GorillaContext.Provider value={context}>
       {children}
+      {undoHide && !sheetOpen && (
+        <div className="clay rocky-undo-toast">
+          <p role="status">Rocky is hidden.</p>
+          <button type="button" className="btn ghost" onClick={() => {
+            setEnabled(true)
+            window.requestAnimationFrame(() => trigger.current?.focus())
+          }}>
+            Undo
+          </button>
+          <button
+            type="button"
+            className="ib"
+            aria-label="Dismiss undo message"
+            onClick={() => setUndoHide(false)}
+          >
+            ×
+          </button>
+        </div>
+      )}
       <div
         ref={root}
         className={`rocky${docked ? ' rocky-docked' : ''}${dragging ? ' is-dragging' : ''}`}
@@ -706,7 +731,7 @@ export function GorillaProvider({ side = 'right', eventsUrl = '/api/events', chi
                         <strong>{alert.title}</strong>
                         {!alert.read && <span className="rocky-new">Unread</span>}
                         <time dateTime={alert.receivedAt}>
-                          {timeFormat.format(new Date(alert.receivedAt))}
+                          {displayDateTime(alert.receivedAt)}
                         </time>
                       </div>
                       <p>{alert.message}</p>

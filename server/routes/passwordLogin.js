@@ -5,6 +5,7 @@ import {
 import { BiometricError } from '../services/biometricEngine.js'
 import { consumeEnrollmentTicket, issueEnrollmentTicket, issueProof } from '../services/identityProof.js'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
+import { isCurrentFaceTemplate } from '../services/faceTemplate.js'
 
 const FAILED_LOGIN_LIMIT = 5
 const LOGIN_LOCK_MS = 15 * 60_000
@@ -161,12 +162,14 @@ export function passwordLoginHandler({
       if (isMemberRole && jwtSecret) {
         const { data: enrollment, error: faceError } = await supabase
           .from('fitpulse_face_templates')
-          .select('user_id')
+          .select('embedding')
           .eq('user_id', account.id)
           .maybeSingle()
-        if (faceError && !['42P01', 'PGRST205'].includes(faceError.code))
+        if (faceError)
           throw new Error('Unable to check biometric enrollment.')
         if (enrollment) {
+          if (!isCurrentFaceTemplate(authUser.app_metadata, enrollment.embedding))
+            return res.status(403).json({ code: 'FACE_REENROLL_REQUIRED', message: 'Ask the gym administrator to re-enroll your face with face-api.js before signing in.' })
           requiresFace = true
         } else if (!faceError) {
           const { data: policy, error: policyError } = await supabase

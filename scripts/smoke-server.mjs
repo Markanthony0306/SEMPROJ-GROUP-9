@@ -7,9 +7,9 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import jwt from 'jsonwebtoken'
 import express from 'express'
 import { demoAccountRoutes } from '../server/routes/demo-accounts.js'
+import { AttendanceService } from '../server/services/AttendanceService.js'
 import { paymentsCsv } from '../src/utils/paymentExport.js'
 import { membershipState, reminderMembers, inspectionDue } from '../src/utils/membership.js'
 import { buildReport } from '../src/utils/reports.js'
@@ -314,7 +314,8 @@ try {
     'active member receives a real temporary QR image',
     generatedQr.status === 200 &&
       generatedQr.payload.image?.startsWith('data:image/png;base64,') &&
-      generatedQr.payload.expiresAt > Date.now()
+      generatedQr.payload.expiresAt > Date.now() &&
+      generatedQr.payload.expiresAt <= Date.now() + 120_000
   )
   check('QR generation requires login', (await request('GET', '/me/qr')).status === 401)
   check(
@@ -354,17 +355,19 @@ try {
     (await scan(scanBody(parts.join('.')))).status === 403
   )
   const qrSecret = createHmac('sha256', process.env.JWT_SECRET)
-    .update('fitpulse-qr-v1')
+    .update('fitpulse-qr-v2')
     .digest('hex')
-  const expiredQr = jwt.sign({}, qrSecret, {
-    subject: managedMember.id,
-    jwtid: randomUUID(),
-    audience: 'fitpulse-scanner',
-    expiresIn: -1
-  })
+  const earlier = Date.now() - 180_000
+  const expiredQr = new AttendanceService({ qrSecret }).issueQr({
+    id: managedMember.id,
+    role: 'user',
+    status: 'active',
+    membershipStart: new Date(earlier - 60_000).toISOString(),
+    membershipEnd: new Date(earlier + 600_000).toISOString()
+  }, earlier)
   check(
     'scanner rejects expired QR tokens',
-    (await scan(scanBody(expiredQr))).payload.code === 'QR_INVALID_OR_EXPIRED'
+    (await scan(scanBody(expiredQr.token))).payload.code === 'QR_INVALID_OR_EXPIRED'
   )
   const allowed = await scan(payload)
   check(

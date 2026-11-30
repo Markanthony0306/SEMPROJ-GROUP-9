@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react'
+import { DashboardSheetContext } from '../Dialog'
+import BottomNav from './BottomNav'
+import BottomSheet from './BottomSheet'
+import MoreRow from './MoreRow'
+import './mobile.css'
+
+const ADMIN_MORE = [
+  ['Equipment', 'Equipment monitoring', 'dumbbell'],
+  ['Reports', 'Reports', 'chart'],
+  ['Notifications', 'Email reminders', 'mail'],
+  ['Settings', 'Settings', 'sliders']
+]
+const MEMBER_MORE = [
+  ['Notifications', 'Notifications', 'bell'],
+  ['Settings', 'Settings', 'sliders']
+]
+const activitySections = ['Activities', 'Attendance', 'Payments']
+
+// Section state stays in each dashboard, including the existing operations screens.
+export default function MobileLayout({
+  activeSection,
+  onSectionChange,
+  onConfirmSignOut,
+  onCreateMember,
+  role,
+  className,
+  mainRef,
+  profile,
+  Icon,
+  dark,
+  toggle,
+  children,
+  content,
+  dialogs,
+  qr
+}) {
+  const [sheet, setSheet] = useState('')
+  const admin = role === 'admin'
+  const activityTab = activitySections.includes(activeSection)
+  const active =
+    activeSection === 'My QR'
+      ? 'Membership'
+      : activityTab
+        ? 'Activities'
+        : ['Analytics', 'Members', 'Membership'].includes(activeSection)
+          ? activeSection
+          : 'More'
+  const moreLinks = admin ? ADMIN_MORE : MEMBER_MORE
+
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0)
+  }, [activeSection, mainRef])
+
+  return (
+    <DashboardSheetContext.Provider value={true}>
+      <div className={`app ${className} fitpulse-mobile`}>
+        <main className="fitpulse-mobile-scroll fitpulse-transition-view" ref={mainRef}>
+          <div className="fitpulse-mobile-content">
+            {((activityTab && activeSection !== 'Activities') ||
+              (active === 'More' && activeSection !== 'More')) && (
+              <button
+                type="button"
+                className="fitpulse-text-button"
+                onClick={() => onSectionChange(active)}
+              >
+                ← {active}
+              </button>
+            )}
+            <h1>{activeSection}</h1>
+            {children}
+            {activeSection === 'More' ? (
+              <div className="fitpulse-more-list">
+                {moreLinks.map(([destination, label, icon]) => (
+                  <MoreRow
+                    key={destination}
+                    icon={<Icon name={icon} />}
+                    label={label}
+                    onClick={() => onSectionChange(destination)}
+                  />
+                ))}
+                <div className="sidebar-account">
+                  {profile}
+                </div>
+                <MoreRow
+                  icon={<Icon name={dark ? 'sun' : 'moon'} />}
+                  label="Dark mode"
+                  role="switch"
+                  aria-checked={dark}
+                  trailing={dark ? 'On' : 'Off'}
+                  onClick={toggle}
+                />
+                <MoreRow
+                  icon={<Icon name="out" />}
+                  label="Sign out"
+                  trailing=""
+                  onClick={onConfirmSignOut}
+                />
+              </div>
+            ) : (
+              content
+            )}
+          </div>
+        </main>
+        <BottomNav
+          active={active}
+          select={onSectionChange}
+          createMember={onCreateMember}
+          showQr={() => setSheet('qr')}
+          admin={admin}
+          Icon={Icon}
+        />
+        {dialogs}
+        {sheet === 'qr' && (
+          <BottomSheet title="My QR" onClose={() => setSheet('')}>
+            {qr}
+          </BottomSheet>
+        )}
+      </div>
+    </DashboardSheetContext.Provider>
+  )
+}

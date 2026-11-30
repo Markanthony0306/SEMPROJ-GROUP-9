@@ -41,7 +41,7 @@ export default function PasswordChangeForm() {
           confirmPassword: values.confirmPassword
         })
       })
-      if (result.session) login(result.session)
+      if (result.session) login(result.session, token)
       setValues({ currentPassword: '', password: '', confirmPassword: '' })
       setVisible({})
       setMessage('Password updated. Use your new password the next time you log in.')

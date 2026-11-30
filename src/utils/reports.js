@@ -1,4 +1,5 @@
 import { membershipState } from './membership.js'
+import { displayDate, displayDateTime } from './displayDate.js'
 
 export const REPORT_TYPES = [
   ['active', 'Active memberships'],
@@ -8,15 +9,7 @@ export const REPORT_TYPES = [
   ['renewals', 'Membership renewals'],
   ['maintenance', 'Equipment maintenance']
 ]
-const date = (value) =>
-  Number.isFinite(Date.parse(value))
-    ? new Date(value).toLocaleString('en-PH', {
-        timeZone: 'Asia/Manila',
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      })
-    : 'Not set'
+const date = (value) => displayDate(value, 'Not set')
 
 export function buildReport(kind, data, now = Date.now()) {
   const members = data.members.filter((member) => ['user', 'member'].includes(member.role))
@@ -43,14 +36,7 @@ export function buildReport(kind, data, now = Date.now()) {
         .map((item) => [
           item.memberName,
           item.memberId,
-          new Date(item.date).toLocaleString('en-PH', {
-            timeZone: 'Asia/Manila',
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit'
-          }),
+          displayDateTime(item.date),
           item.source || 'Staff'
         ])
     }

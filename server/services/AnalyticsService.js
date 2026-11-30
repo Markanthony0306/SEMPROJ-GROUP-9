@@ -20,17 +20,17 @@ function addDays(key, days) {
   return new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 }
 
-function midnight(key) {
+export function midnight(key) {
   return new Date(`${key}T00:00:00+08:00`).toISOString()
 }
 
 // Keep money in integer centavos while summing to avoid floating-point drift.
-function centavos(payment) {
+export function centavos(payment) {
   const amount = Number(payment.amount_paid)
   return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : 0
 }
 
-function successful(payment) {
+export function successful(payment) {
   return SUCCESSFUL_PAYMENTS.has(
     String(payment.payment_status || '')
       .trim()

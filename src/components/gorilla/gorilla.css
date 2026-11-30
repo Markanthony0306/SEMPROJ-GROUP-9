@@ -1,4 +1,28 @@
 /* Rocky uses fixed viewport coordinates and a theme-aware, scrollable bubble. */
+.rocky-undo-toast {
+  position: fixed;
+  z-index: 65;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  max-width: calc(100% - 32px - var(--safe-left) - var(--safe-right));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 18px;
+  font-weight: 700;
+}
+.rocky-undo-toast :is(.btn, .ib) {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 768px) {
+  .rocky-undo-toast {
+    bottom: calc(110px + var(--safe-bottom));
+  }
+}
+
 .rocky {
   position: fixed;
   z-index: 65;
@@ -76,14 +100,14 @@ body:has(dialog.experience-modal[open]) .rocky {
 }
 
 .rocky-docked {
-  inset: auto 16px 16px auto;
+  inset: auto calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) auto;
   width: 0;
   height: 0;
 }
 .rocky-docked .rocky-bubble {
   inset: auto 0 0 auto;
-  width: min(340px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(340px, calc(100vw - 32px - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
   --rocky-origin: right bottom;
 }
 .rocky-notification-button {

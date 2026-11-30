@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
+import { displayDate } from '../utils/displayDate'
 import { apiRequest } from '../utils/api'
 import Dialog from './Dialog'
 
@@ -15,9 +16,8 @@ const sections = [
   ['Contact Information', 'Contact the FitPulse Gym front desk for membership, payment, account, or privacy questions.']
 ]
 
-const effectiveDate = new Date(`${MEMBER_TERMS_VERSION}T00:00:00`).toLocaleDateString('en-PH', {
-  timeZone: 'Asia/Manila', month: 'long', day: 'numeric', year: 'numeric'
-})
+// The version is a Manila calendar date regardless of the visitor's timezone.
+const effectiveDate = displayDate(MEMBER_TERMS_VERSION)
 
 export default function MemberTerms({ ticket, onAccepted, onCancel }) {
   const [readToEnd, setReadToEnd] = useState(false)

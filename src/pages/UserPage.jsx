@@ -6,64 +6,30 @@ import './UserPage.css'
 import DataTable from '../components/DataTable'
 import MemberQr from '../components/MemberQr'
 import ProfilePhoto from '../components/ProfilePhoto'
+import ProfileEmailChange from '../components/ProfileEmailChange'
 import PrivacyPolicy from '../components/PrivacyPolicy'
 import FitnessSculpture from '../components/FitnessSculpture'
 import ActivityChart from '../components/ActivityChart'
-import Spinner from '../components/Spinner'
 import { downloadPayments } from '../utils/paymentExport'
-import { getMemberQr } from '../utils/memberQr'
 import PasswordChangeForm from '../components/PasswordChangeForm'
 import { membershipState } from '../utils/membership'
 import { RockyPreference, useGorilla } from '../components/gorilla/GorillaAssistant'
-import { MobileActivities, MobileOverview } from '../components/mobile/MobileScreens'
+import { MobileActivities } from '../components/mobile/MobileScreens'
 import { activityRows, useReminderActivity } from '../components/mobile/activity'
 import useIsMobile from '../components/mobile/useIsMobile'
+import { displayDate, displayDateTime } from '../utils/displayDate'
 
-const validDate = (value) => value && !Number.isNaN(new Date(value).getTime())
-const date = (value) =>
-  validDate(value)
-    ? new Date(value).toLocaleDateString('en-PH', {
-      timeZone: 'Asia/Manila',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    })
-    : 'Not set'
-const time = (value) =>
-  validDate(value)
-    ? new Date(value).toLocaleString('en-PH', {
-      timeZone: 'Asia/Manila',
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      year: 'numeric'
-    })
-    : 'Date unavailable'
+const date = (value) => displayDate(value, 'Not set')
+const time = (value) => displayDateTime(value, 'Date unavailable')
 const money = (value) =>
   new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value || 0))
 const latestFirst = (items) => [...items].sort((a, b) => new Date(b.date) - new Date(a.date))
-
-function StatCard({ label, value, hint, icon }) {
-  return (
-    <article className="stat clay">
-      <span className="member-stat-icon">
-        <Icon name={icon} size={23} />
-      </span>
-      <div>
-        <small>{label}</small>
-        <b>{value}</b>
-        {hint && <p>{hint}</p>}
-      </div>
-    </article>
-  )
-}
 
 export default function UserPage({ user, onSignOut }) {
   const { token } = useAuth()
   const { latestEvent } = useGorilla() || {}
   const mobile = useIsMobile()
-  const [section, setSection] = useState('Dashboard')
+  const [section, setSection] = useState('Membership')
   const [notificationsRead, setNotificationsRead] = useState(false)
   const [attendance, setAttendance] = useState([])
   const [payments, setPayments] = useState([])
@@ -71,6 +37,7 @@ export default function UserPage({ user, onSignOut }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
+  const [recordsReady, setRecordsReady] = useState(false)
   const [actionPending, setActionPending] = useState(false)
   const reminderActivity = useReminderActivity(token, mobile, latestEvent)
   const load = useCallback(
@@ -85,6 +52,7 @@ export default function UserPage({ user, onSignOut }) {
         setCurrentUser(profile.user)
         setAttendance(latestFirst(attendanceResult.attendance))
         setPayments(latestFirst(paymentResult.payments))
+        setRecordsReady(true)
         setError('')
       } catch (cause) {
         if (!signal?.aborted) setError(cause.message)
@@ -115,19 +83,8 @@ export default function UserPage({ user, onSignOut }) {
     setSection(nextSection)
   }, [])
   useEffect(() => {
-    if (!['user', 'member'].includes(currentUser?.role) || !currentUser?.membershipEnd) return
-    getMemberQr(currentUser, token).catch(() => { })
-  }, [
-    currentUser?.id,
-    currentUser?.membershipStart,
-    currentUser?.membershipEnd,
-    currentUser?.role,
-    currentUser?.status,
-    token
-  ])
-  useEffect(() => {
     const controller = new AbortController()
-    if (!['Dashboard', 'Attendance'].includes(section)) return () => controller.abort()
+    if (!['Membership', 'Attendance'].includes(section)) return () => controller.abort()
     const refresh = () => {
       if (document.visibilityState === 'visible') refreshAttendance(controller.signal)
     }
@@ -204,16 +161,6 @@ export default function UserPage({ user, onSignOut }) {
             <input className="clay-in" name="name" defaultValue={currentUser?.name} required />
           </label>
           <label className="field">
-            Email
-            <input
-              className="clay-in"
-              name="email"
-              defaultValue={currentUser?.email}
-              type="email"
-              required
-            />
-          </label>
-          <label className="field">
             Contact number
             <input className="clay-in" name="phone" defaultValue={currentUser?.phone || ''} />
           </label>
@@ -221,6 +168,7 @@ export default function UserPage({ user, onSignOut }) {
             {actionPending ? 'Saving...' : 'Save profile'}
           </button>
         </form>
+        <ProfileEmailChange email={currentUser?.email} />
       </article>
       <article className="card clay">
         <h2>Change Password</h2>
@@ -284,56 +232,7 @@ export default function UserPage({ user, onSignOut }) {
     </section>
   )
   const views = {
-    Dashboard: (
-      <>
-        <section className="card clay dashboard-welcome member-welcome dashboard-overview">
-          <div>
-            <span className="dashboard-eyebrow">A LITTLE STRONGER, EVERY DAY</span>
-            <h2>Good to see you, {currentUser?.name?.split(' ')[0] || 'member'}.</h2>
-            <p>Your next great session is waiting. Let’s make it count.</p>
-            <div className="dashboard-quick-actions">
-              <button className="btn" type="button" onClick={() => setSection('My QR')}>
-                <Icon name="qr" size={16} />
-                Open my gym pass
-              </button>
-              <button className="btn ghost" type="button" onClick={() => setSection('Attendance')}>
-                View my visits
-              </button>
-            </div>
-          </div>
-        </section>
-        <section className="grid member-stats" aria-label="Membership overview">
-          <StatCard
-            label="Membership"
-            value={currentUser?.plan || 'Not set'}
-            icon="card"
-          />
-          <StatCard
-            label="Status"
-            value={status}
-            hint={expired ? 'Renew at the front desk' : null}
-            icon="bell"
-          />
-          <StatCard
-            label="Days remaining"
-            value={expiry ?? 'Not set'}
-            hint={
-              expiry === null
-                ? 'Expiry date not recorded'
-                : `Expires ${date(currentUser.membershipEnd)}`
-            }
-            icon="chart"
-          />
-          <StatCard
-            label="Total check-ins"
-            value={loading ? 'Loading...' : attendance.length}
-            icon="dumbbell"
-          />
-        </section>
-        <ActivityChart attendance={attendance} loading={loading} />
-        {membershipDetails}
-      </>
-    ),
+    Membership: membershipDetails,
     'My QR': (
       <article className="card clay member-qr-page">
         <div className="member-card-heading">
@@ -357,11 +256,15 @@ export default function UserPage({ user, onSignOut }) {
         <DataTable headings={['Date & Time', 'Recorded by']} empty={!attendance.length}>
           {attendance.map((item) => (
             <tr key={item.id}>
-              <td data-label="Date & Time">{time(item.date)}</td>
+              <td className="table-date" data-sort-value={item.date}>{time(item.date)}</td>
               <td>{item.source || 'Staff'}</td>
             </tr>
           ))}
         </DataTable>
+        <details className="dashboard-disclosure">
+          <summary>Activity chart</summary>
+          <ActivityChart attendance={attendance} loading={loading} />
+        </details>
       </article>
     ),
     Payments: (
@@ -394,7 +297,7 @@ export default function UserPage({ user, onSignOut }) {
               <td data-label="Plan">{item.plan || 'Not recorded'}</td>
               <td data-label="Amount">{money(item.amount)}</td>
               <td data-label="Method">{item.method || 'Not recorded'}</td>
-              <td data-label="Date">{date(item.date)}</td>
+              <td className="table-date">{date(item.date)}</td>
             </tr>
           ))}
         </DataTable>
@@ -415,13 +318,6 @@ export default function UserPage({ user, onSignOut }) {
   // All member views use records already scoped to this account by the API.
   const activity = mobile ? activityRows({ attendance, payments, reminders: reminderActivity.reminders, money }) : []
   const mobileViews = mobile ? {
-    Dashboard: <MobileOverview stats={[
-      ['Membership', currentUser?.plan || 'Not set', 'card'],
-      ['Status', status, 'bell'],
-      ['Days remaining', expiry ?? '—', 'chart'],
-      ['Total check-ins', attendance.length, 'qr']
-    ]} rows={activity} onActivities={() => selectSection('Activities')} loading={loading} />,
-    Membership: membershipDetails,
     Activities: <MobileActivities rows={activity} loading={loading} select={selectSection} reminderError={reminderActivity.error} />
   } : {}
   return (
@@ -435,15 +331,11 @@ export default function UserPage({ user, onSignOut }) {
       onSectionChange={selectSection}
       content={views[section]}
       mobileViews={mobileViews}
-      mobileQr={<MemberQr member={currentUser} viewOnly />}
+      mobileQr={<MemberQr member={currentUser} />}
       notificationCount={loading ? 0 : unreadNotificationCount}
       loading={loading}
+      dataReady={recordsReady}
     >
-      {loading && (
-        <p className="member-feedback" role="status">
-          <span className="loading-inline"><Spinner /> Loading your membership…</span>
-        </p>
-      )}
       {error && (
         <p className="member-feedback is-error" role="alert">
           {error}

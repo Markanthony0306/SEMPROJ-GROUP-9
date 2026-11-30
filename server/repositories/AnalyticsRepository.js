@@ -1,7 +1,7 @@
 const PAGE_SIZE = 1000
 
 // Read every page in a stable order; Supabase caps a single response at 1,000 rows.
-async function readPages(createQuery) {
+export async function readPages(createQuery) {
   const rows = []
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const { data, error } = await createQuery().range(offset, offset + PAGE_SIZE - 1)
@@ -33,14 +33,14 @@ export class AnalyticsRepository {
 
   async memberships() {
     const roles = await readPages(() =>
-      this.supabase.from('roles').select('role_id').ilike('role_name', 'member').order('role_id')
+      this.supabase.from('roles').select('role_id').or('role_name.ilike.member,role_name.ilike.user').order('role_id')
     )
     if (!roles.length) return { members: [], subscriptions: [] }
 
     const roleIds = roles.map((role) => role.role_id)
     const [members, subscriptions] = await Promise.all([
       readPages(() =>
-        this.supabase.from('users').select('id, status').in('role_id', roleIds).order('id')
+        this.supabase.from('users').select('id, name, status, created_at').in('role_id', roleIds).order('id')
       ),
       readPages(() =>
         this.supabase

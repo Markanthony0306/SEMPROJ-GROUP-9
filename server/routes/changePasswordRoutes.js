@@ -3,10 +3,10 @@ import { ChangePasswordRepository } from '../repositories/ChangePasswordReposito
 import { ChangePasswordWorkflow } from '../services/ChangePasswordWorkflow.js'
 import { authenticatePassword, PasswordAuthenticationError } from '../services/passwordAuthentication.js'
 
-export function registerChangePasswordRoutes(app, { authenticate, rateLimit, passwordPolicy, passwordPolicyMessage, supabase, loadDatabase, saveDatabase, createAuthClient, createSession }) {
+export function registerChangePasswordRoutes(app, { authenticate, rateLimit, passwordPolicy, passwordPolicyMessage, supabase, loadAccount, createAuthClient, createSession }) {
   const changePasswordWorkflow = new ChangePasswordWorkflow({
     service: new ChangePasswordService({ passwordPolicy, passwordPolicyMessage }),
-    repository: new ChangePasswordRepository({ supabase, loadDatabase, saveDatabase }),
+    repository: new ChangePasswordRepository({ supabase, loadAccount }),
     authenticatePassword,
     createAuthClient
   })
@@ -16,9 +16,11 @@ export function registerChangePasswordRoutes(app, { authenticate, rateLimit, pas
     authenticate,
     rateLimit({ max: 10 }),
     async (req, res) => {
+      res.set('Cache-Control', 'no-store')
       try {
         const account = await changePasswordWorkflow.execute({
           actorId: req.user.id,
+          actorRole: req.user.role,
           body: req.body
         })
         return res.json({

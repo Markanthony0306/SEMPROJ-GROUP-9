@@ -7,9 +7,7 @@ export class PasswordRecoveryRepository {
 
   async findProfileByEmail(email) {
     return this.supabase
-      .from('users')
-      .select('email, status')
-      .ilike('email', email)
+      .rpc('find_fitpulse_recovery_profile', { p_email: email })
       .maybeSingle()
   }
 
@@ -17,19 +15,16 @@ export class PasswordRecoveryRepository {
     return this.createAuthClient().auth.resetPasswordForEmail(email, { redirectTo })
   }
 
-  async exchangeCode(code) {
-    return this.createAuthClient().auth.exchangeCodeForSession(code)
-  }
-
-  async getAuthUser(accessToken) {
-    return this.createAuthClient().auth.getUser(accessToken)
+  async verifyRecovery(tokenHash) {
+    return this.createAuthClient().auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
   }
 
   async findLinkedProfile(authUserId) {
     return this.supabase
       .from('users')
-      .select('id, auth_user_id, auth_version')
+      .select('id, auth_user_id, email')
       .eq('auth_user_id', authUserId)
+      .eq('status', 'active')
       .maybeSingle()
   }
 
@@ -40,10 +35,11 @@ export class PasswordRecoveryRepository {
   async updatePasswordState(profile) {
     return this.supabase
       .from('users')
-      .update({
-        auth_version: Number(profile.auth_version || 0) + 1,
-        must_change_password: false
-      })
+      .update({ must_change_password: false })
       .eq('id', profile.id)
+      .eq('auth_user_id', profile.auth_user_id)
+      .eq('status', 'active')
+      .select('id')
+      .maybeSingle()
   }
 }

@@ -4,27 +4,29 @@ import express from 'express'
 import { passwordLoginHandler } from './passwordLogin.js'
 import { readProof } from '../services/identityProof.js'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
+import { faceTemplateMetadata } from '../services/faceTemplate.js'
+const embedding = Array(128).fill(.1)
 
 const secret = 'face-login-test-key'
 const fakeAccount = {
   id: 'member-123', role: 'user', status: 'active', authVersion: 0,
   email: 'member@example.test', authUserId: 'auth-1', joined: '2026-12-01T00:00:00Z'
 }
-function fakeSupabase({ template = true } = {}) {
+function fakeSupabase({ template = true, templateError = null } = {}) {
   return { from(table) {
     if (table === 'users') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'member-123', auth_user_id: 'auth-1', role_id: 'role-member', status: 'active', member_terms_version: MEMBER_TERMS_VERSION } }) }) }) }
     if (table === 'roles') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role_name: 'member' } }) }) }) }
-    if (table === 'fitpulse_face_templates') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: template ? { user_id: fakeAccount.id } : null }) }) }) }
+    if (table === 'fitpulse_face_templates') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: template ? { embedding } : null, error: templateError }) }) }) }
     if (table === 'fitpulse_identity_policy') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { enforced_from: '2026-11-19T00:00:00Z' } }) }) }) }
     throw new Error(`Unexpected table ${table}`)
   } }
 }
-async function login({ template = true } = {}) {
+async function login({ template = true, templateError = null, legacy = false } = {}) {
   const app = express()
   app.use(express.json())
   app.post('/api/auth/login', passwordLoginHandler({
-    createAuthClient: () => ({ auth: { signInWithPassword: async () => ({ data: { user: { id: 'auth-1' } } }) } }),
-    supabase: fakeSupabase({ template }),
+    createAuthClient: () => ({ auth: { signInWithPassword: async () => ({ data: { user: { id: 'auth-1', app_metadata: legacy ? {} : faceTemplateMetadata(embedding) } } }) } }),
+    supabase: fakeSupabase({ template, templateError }),
     loadAccount: async () => fakeAccount,
     createSession: () => ({ token: 'SHOULD_NOT_RETURN_WITH_FACE', user: { role: 'user' } }),
     jwtSecret: secret
@@ -53,4 +55,17 @@ test('new member without enrollment is blocked after biometric policy starts', a
   const result = await login({ template: false })
   assert.equal(result.status, 403)
   assert.equal(result.data.code, 'FACE_ENROLLMENT_REQUIRED')
+})
+
+test('a legacy template is blocked before the camera challenge', async () => {
+  const result = await login({ legacy: true })
+  assert.equal(result.status, 403)
+  assert.equal(result.data.code, 'FACE_REENROLL_REQUIRED')
+  assert.equal(result.data.challenge, undefined)
+})
+
+test('an unavailable enrollment table cannot bypass facial verification', async () => {
+  const result = await login({ template: false, templateError: { code: 'PGRST205' } })
+  assert.equal(result.status, 503)
+  assert.equal(result.data.token, undefined)
 })

@@ -1,23 +1,18 @@
 import crypto from 'node:crypto'
+import { emailPattern } from '../lib/accountRules.js'
 
 /**
- * Ensure the administrator account exists when the server starts.
+ * Provision the administrator only when a server operator opts in.
  */
 export class AccountSeedWorkflow {
   constructor({
     repository,
-    isProduction,
     passwordPolicy,
-    passwordPolicyMessage,
-    availablePlan,
-    addMembershipDays
+    passwordPolicyMessage
   }) {
     this.repository = repository
-    this.isProduction = isProduction
     this.passwordPolicy = passwordPolicy
     this.passwordPolicyMessage = passwordPolicyMessage
-    this.availablePlan = availablePlan
-    this.addMembershipDays = addMembershipDays
   }
 
   async findAuthUser(email) {
@@ -31,93 +26,45 @@ export class AccountSeedWorkflow {
     }
   }
 
-  async ensureSeedAccount({ email, name, password, role, plan, membershipDays = 0 }) {
-    const database = await this.repository.load(['accounts'])
-    let account = database.accounts.find((item) => item.email.toLowerCase() === email)
-    let authUser = account?.authUserId
-      ? { id: account.authUserId }
-      : await this.findAuthUser(email)
+  async run({
+    enabled = process.env.FITPULSE_BOOTSTRAP_ADMIN === 'true',
+    email = process.env.ADMIN_EMAIL,
+    password = process.env.ADMIN_PASSWORD
+  } = {}) {
+    if (!enabled) return
 
-    if (!authUser) {
-      const { data, error } = await this.repository.createAuthUser({ email, name, password })
-      if (error || !data.user) {
-        throw new Error(
-          `Unable to provision ${email} in Supabase Auth: ${error?.message || 'no user returned'}`
-        )
-      }
-      authUser = data.user
+    const adminEmail = email?.trim().toLowerCase() || ''
+    if (adminEmail.length > 254 || !emailPattern.test(adminEmail)) {
+      throw new Error('Set ADMIN_EMAIL to a valid address before bootstrapping an administrator.')
     }
-
-    const now = new Date().toISOString()
-    if (!account) {
-      account = {
-        id: crypto.randomUUID(),
-        authUserId: authUser.id,
-        memberCode: '',
-        name,
-        email,
-        phone: '',
-        role: role === 'member' ? 'user' : role,
-        plan,
-        status: 'active',
-        joined: now,
-        membershipStart: null,
-        membershipEnd: null,
-        subscriptionId: null,
-        mustChangePassword: false,
-        authVersion: 0,
-        avatarId: ''
-      }
-      database.accounts.push(account)
-    } else {
-      account.authUserId = authUser.id
-      account.role = role === 'member' ? 'user' : role
-      account.name ||= name
-      account.status ||= 'active'
-    }
-
-    if (membershipDays && (!account.membershipStart || !account.membershipEnd)) {
-      const planRecord = database.membershipPlans.find(
-        (item) => this.availablePlan(item, plan)
-      )
-      if (!planRecord) {
-        throw new Error(`The ${plan} membership plan is not active in Supabase.`)
-      }
-      account.plan = planRecord.plan_name
-      account.planId = planRecord.plan_id
-      account.membershipStart = now
-      account.membershipEnd = this.addMembershipDays(now, planRecord.duration_days)
-      account.subscriptionId ||= crypto.randomUUID()
-      account.subscriptionCreatedAt = now
-    }
-
-    await this.repository.save(database)
-    return account.id
-  }
-
-  async run() {
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() || 'admin@fitpulse.com'
-    const adminPassword = process.env.ADMIN_PASSWORD || (this.isProduction ? '' : 'admin123')
-    const existingDatabase = await this.repository.load(['accounts'])
-    const existingAdmin = existingDatabase.accounts.find(
-      (account) => account.email.toLowerCase() === adminEmail
-    )
-    const existingAdminAuth = existingAdmin?.authUserId ||
-      await this.findAuthUser(adminEmail)
-
-    if (this.isProduction && !existingAdminAuth && !this.passwordPolicy(adminPassword)) {
+    if (!this.passwordPolicy(password || '')) {
       throw new Error(
         'ADMIN_PASSWORD must meet the password policy. ' + this.passwordPolicyMessage
       )
     }
 
-    await this.ensureSeedAccount({
-      email: adminEmail,
-      name: 'FitPulse Staff',
-      password: adminPassword,
-      role: 'admin',
-      plan: 'Staff access'
-    })
+    const database = await this.repository.load(['accounts'])
+    const existing = database.accounts.find((account) => account.email.toLowerCase() === adminEmail)
+    if (existing?.role === 'admin' && existing.authUserId) return
+    if (existing || await this.findAuthUser(adminEmail)) {
+      throw new Error('ADMIN_EMAIL already exists without a linked FitPulse administrator. Use a new email or review the existing account.')
+    }
 
+    const name = 'FitPulse Staff'
+    const { data, error } = await this.repository.createAuthUser({ email: adminEmail, name, password })
+    if (error || !data?.user?.id) {
+      throw new Error(`Unable to provision the administrator in Supabase Auth: ${error?.code || 'no user returned'}`)
+    }
+
+    database.accounts.push({
+      id: crypto.randomUUID(),
+      authUserId: data.user.id,
+      name,
+      email: adminEmail,
+      role: 'admin',
+      plan: 'Staff access',
+      status: 'active'
+    })
+    await this.repository.save(database)
   }
 }

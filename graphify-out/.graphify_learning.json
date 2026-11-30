@@ -1,0 +1,102 @@
+{
+  "generated_at": "2026-11-27T10:45:34.749795+00:00",
+  "nodes": {
+    "bootstrap_createdependencies_createdependencies": {
+      "code_fingerprint": "570bfc31735c857367baca4d2ce2f9992a886f70e15301e0b4a838bc6ab1ecd0",
+      "label": "createDependencies()",
+      "last": "2026-11-27T07:25:08.060234+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-27T07:25:08.060234+00:00",
+          "outcome": "useful",
+          "q": "fix the database error: read_fitpulse_session_account"
+        }
+      ],
+      "score": 0.996789014,
+      "source_file": "bootstrap/createDependencies.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "bootstrap_createfitpulseapp_createfitpulseapp": {
+      "code_fingerprint": "521f324c545fa47f581ddc949fc2be3a0984c0a076d2c452b2511f9f9528f6ed",
+      "label": "createFitPulseApp()",
+      "last": "2026-11-27T10:10:44.487939+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-27T10:10:44.487939+00:00",
+          "outcome": "useful",
+          "q": "fix this error: login Request failed (500)"
+        }
+      ],
+      "score": 0.999441183,
+      "source_file": "bootstrap/createFitPulseApp.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "middleware_sessionauth_createsessionauth": {
+      "code_fingerprint": "411792e8dd873c58c7474917089cd2df84898f653a3ce9e4fcdc5cac54b03186",
+      "label": "createSessionAuth()",
+      "last": "2026-11-27T07:25:08.060234+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-27T07:25:08.060234+00:00",
+          "outcome": "useful",
+          "q": "fix the database error: read_fitpulse_session_account"
+        }
+      ],
+      "score": 0.996789014,
+      "source_file": "middleware/sessionAuth.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "middleware_sessionauth_createsessionauth_revokesession": {
+      "code_fingerprint": "411792e8dd873c58c7474917089cd2df84898f653a3ce9e4fcdc5cac54b03186",
+      "label": "revokeSession()",
+      "last": "2026-11-27T07:25:08.060234+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-27T07:25:08.060234+00:00",
+          "outcome": "useful",
+          "q": "fix the database error: read_fitpulse_session_account"
+        }
+      ],
+      "score": 0.996789014,
+      "source_file": "middleware/sessionAuth.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "routes_passwordlogin_passwordloginhandler": {
+      "code_fingerprint": "3c1ee639b84f238951e96b4f337da8e72145b3a031f838d4ac2d32e0cea1cd7f",
+      "label": "passwordLoginHandler()",
+      "last": "2026-11-27T10:10:44.487939+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-27T10:10:44.487939+00:00",
+          "outcome": "useful",
+          "q": "fix this error: login Request failed (500)"
+        }
+      ],
+      "score": 0.999441183,
+      "source_file": "routes/passwordLogin.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_serverready": {
+      "code_fingerprint": "a3607141304c51ce91f64205dcd04fb9c87098dca6a0fdffd2861b186d47991a",
+      "label": "serverReady",
+      "last": "2026-11-27T10:10:44.487939+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-27T10:10:44.487939+00:00",
+          "outcome": "useful",
+          "q": "fix this error: login Request failed (500)"
+        }
+      ],
+      "score": 0.999441183,
+      "source_file": "server.js",
+      "status": "tentative",
+      "uses": 1
+    }
+  },
+  "version": 1
+}

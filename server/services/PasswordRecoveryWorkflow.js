@@ -1,6 +1,6 @@
 import { PasswordRecoveryWorkflowError } from './PasswordRecoveryService.js'
 
-/** Coordinates existing forgot/reset flows without changing response semantics. */
+/** Coordinates the reset email and its one-time proof. */
 export class PasswordRecoveryWorkflow {
   constructor({ service, repository, clientUrl }) {
     this.service = service
@@ -17,7 +17,7 @@ export class PasswordRecoveryWorkflow {
       await this.repository.findProfileByEmail(email)
 
     if (profileError) {
-      console.error('Forgot-password profile lookup failed:', profileError.message)
+      console.error('Forgot-password profile lookup failed:', profileError.code || profileError.name)
       throw new PasswordRecoveryWorkflowError(
         'Unable to process your request. Please try again.',
         500
@@ -28,30 +28,18 @@ export class PasswordRecoveryWorkflow {
 
     const resetUrl = new URL(this.clientUrl)
     resetUrl.searchParams.set('route', 'reset-password')
-    const { error } = await this.repository.sendResetLink(profile.email, resetUrl.toString())
-    if (error) throw error
+    const { error } = await this.repository.sendResetLink(email, resetUrl.toString())
+    if (error) console.error('Forgot-password delivery failed:', error.code || error.name)
     return response
   }
 
-  async exchangeSession(body) {
-    const code = this.service.requireCode(body)
-    const { data, error } = await this.repository.exchangeCode(code)
-    if (error || !data?.session?.access_token) {
-      throw new PasswordRecoveryWorkflowError(
-        'This reset link is invalid or expired. Request a new one.',
-        401
-      )
-    }
-    return { accessToken: data.session.access_token }
-  }
-
-  async resetPassword({ body, authorization }) {
+  async resetPassword(body) {
     const password = this.service.requirePassword(body)
-    const accessToken = this.service.requireToken(authorization)
+    const tokenHash = this.service.requireRecoveryHash(body)
 
     const { data: authData, error: authError } =
-      await this.repository.getAuthUser(accessToken)
-    if (authError || !authData?.user) {
+      await this.repository.verifyRecovery(tokenHash)
+    if (authError || !authData?.user?.id) {
       throw new PasswordRecoveryWorkflowError(
         'Your reset link is invalid or expired. Request a new one.',
         401
@@ -61,28 +49,35 @@ export class PasswordRecoveryWorkflow {
     const { data: profile, error: profileError } =
       await this.repository.findLinkedProfile(authUserId)
 
-    if (profileError || !profile) {
-      console.error('Reset-password profile lookup failed:', profileError?.message)
-      throw new PasswordRecoveryWorkflowError('Unable to find your FitPulse account.', 400)
+    if (profileError) {
+      console.error('Reset-password profile lookup failed:', profileError.code || profileError.name)
+      throw new PasswordRecoveryWorkflowError(
+        'Unable to reset your password. Request a new link and try again.',
+        503
+      )
+    }
+    if (!profile?.email || profile.email.trim().toLowerCase() !== authData.user.email?.trim().toLowerCase()) {
+      throw new PasswordRecoveryWorkflowError('Your reset link is invalid or expired. Request a new one.', 401)
     }
 
     const { error: updateError } =
       await this.repository.setAuthPassword(authUserId, password)
     if (updateError) {
-      console.error('Supabase password reset failed:', updateError.message)
+      console.error('Supabase password reset failed:', updateError.code || updateError.name)
       throw new PasswordRecoveryWorkflowError(
-        'Unable to reset your password. Please try again.',
+        'Unable to reset your password. Request a new link and try again.',
         500
       )
     }
 
-    const { error: profileUpdateError } =
+    // The database revokes FitPulse sessions as part of the Auth password update.
+    const { data: updatedProfile, error: profileUpdateError } =
       await this.repository.updatePasswordState(profile)
-    if (profileUpdateError) {
-      console.error('Supabase password state update failed:', profileUpdateError.message)
+    if (profileUpdateError || !updatedProfile) {
+      console.error('Supabase password state update failed:', profileUpdateError?.code || 'PROFILE_NOT_UPDATED')
       throw new PasswordRecoveryWorkflowError(
-        'Unable to reset your password. Please try again.',
-        500
+        'Your password changed, but FitPulse could not clear your password setup requirement. Contact the front desk.',
+        503
       )
     }
 

@@ -18,21 +18,28 @@ export class AttendanceRepository {
     source,
     deviceId,
     requestId,
-    qrTokenId
+    qrTokenId,
+    qrExpiresAt,
+    membershipStart,
+    membershipEnd,
+    authVersion
   }) {
     let response
 
     try {
       response = await this.supabase.rpc(
-        'record_fitpulse_checkin',
+        'record_fitpulse_single_use_checkin',
         {
           p_member_id: member.id,
           p_member_name: member.name,
-          p_date: new Date().toISOString(),
           p_source: source,
           p_device_id: deviceId,
           p_request_id: requestId,
-          p_qr_token_id: qrTokenId
+          p_qr_token_id: qrTokenId,
+          p_qr_expires_at: new Date(qrExpiresAt).toISOString(),
+          p_membership_start: new Date(membershipStart).toISOString(),
+          p_membership_end: new Date(membershipEnd).toISOString(),
+          p_auth_version: authVersion
         }
       )
     } catch {

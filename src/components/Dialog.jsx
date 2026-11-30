@@ -29,13 +29,17 @@ export default function Dialog({
   const bottomSheet = mobileDashboard || sheet
   const titleId = useId()
   const dialogRef = useRef(null)
+  const swipe = useRef(null)
+  const canSwipe = bottomSheet && !busy && dismissOnBackdrop && dismissOnEscape
   useEffect(() => {
     const dialog = dialogRef.current
+    const previousFocus = document.activeElement
     dialog.showModal()
     window.dispatchEvent(new Event('fitpulse:dialog-change'))
     dialog.querySelector('[data-autofocus]:not(:disabled)')?.focus()
     return () => {
       dialog.close()
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
       window.dispatchEvent(new Event('fitpulse:dialog-change'))
     }
   }, [bottomSheet])
@@ -44,6 +48,15 @@ export default function Dialog({
     const fields = Array.from(dialogRef.current.querySelectorAll('input[name], select[name]'))
     flagField(fields.find((field) => field.name === invalidField.name))
   }, [bottomSheet, busy, invalidField])
+
+  function resetSwipe(event) {
+    const start = swipe.current
+    if (!start || start.pointerId !== event.pointerId) return null
+    swipe.current = null
+    start.panel.style.removeProperty('--sheet-drag')
+    return start
+  }
+
   return (
     <dialog
       className={`modal experience-modal${bottomSheet ? ' fitpulse-bottom-sheet' : ''}`}
@@ -65,6 +78,41 @@ export default function Dialog({
       onChangeCapture={bottomSheet ? (event) => event.target.removeAttribute('aria-invalid') : undefined}
     >
       <section className={`clay experience-dialog ${className}`}>
+        {bottomSheet && (
+          <div
+            className="fitpulse-sheet-grip"
+            aria-hidden="true"
+            data-swipe={canSwipe || undefined}
+            onPointerDown={(event) => {
+              if (!canSwipe || event.pointerType !== 'touch' || !event.isPrimary) return
+              swipe.current = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                panel: event.currentTarget.parentElement
+              }
+              event.currentTarget.setPointerCapture(event.pointerId)
+            }}
+            onPointerMove={(event) => {
+              const start = swipe.current
+              if (!start || start.pointerId !== event.pointerId) return
+              const down = event.clientY - start.y
+              const sideways = Math.abs(event.clientX - start.x)
+              if (sideways > 12 && sideways > down) {
+                resetSwipe(event)
+              } else if (canSwipe && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                start.panel.style.setProperty('--sheet-drag', `${Math.max(0, down)}px`)
+              }
+            }}
+            onPointerUp={(event) => {
+              const start = resetSwipe(event)
+              if (canSwipe && start && event.clientY - start.y >= 70 &&
+                  event.clientY - start.y > Math.abs(event.clientX - start.x)) onClose()
+            }}
+            onPointerCancel={resetSwipe}
+            onLostPointerCapture={resetSwipe}
+          />
+        )}
         <div className="mh">
           <h2 id={titleId}>{title}</h2>
           <button

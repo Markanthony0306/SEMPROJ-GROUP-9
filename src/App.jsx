@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useAuth } from './auth/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
-import HeartRateLoader from './components/HeartRateLoader'
+// Lazy routes and verification dialogs open without an intermediate animation.
 import { apiRequest } from './utils/api'
 import Login from './pages/Login'
 
@@ -72,7 +72,7 @@ class RouteErrorBoundary extends Component {
 }
 
 export default function App() {
-  const { login, logout, user, token, role, memberLoginComplete } = useAuth()
+  const { login, clearSession, signOut, user, token, role, memberLoginComplete } = useAuth()
   const [route, setRoute] = useState(readRoute)
 
   useEffect(() => {
@@ -96,12 +96,12 @@ export default function App() {
     if (!token) return
     let cancelled = false
     apiRequest('/me', { token }).catch((error) => {
-      if (!cancelled && [401, 403].includes(error.status)) logout()
+      if (!cancelled && [401, 403].includes(error.status)) clearSession(token)
     })
     return () => {
       cancelled = true
     }
-  }, [token, logout])
+  }, [token, clearSession])
 
   const navigate = useCallback((nextRoute) => {
     const safeRoute = routePaths.has(nextRoute) ? nextRoute : 'not-found'
@@ -121,15 +121,14 @@ export default function App() {
     navigate(destination)
   }, [login, navigate])
 
-  const handleLogout = useCallback(() => {
-    logout()
-    navigate('login')
-  }, [logout, navigate])
+  const handleLogout = useCallback(async () => {
+    if (await signOut()) navigate('login')
+  }, [signOut, navigate])
 
   if (token && user?.mustChangePassword && ['user', 'admin', 'register'].includes(route)) {
     return (
       <RouteErrorBoundary key={route}>
-        <Suspense fallback={<HeartRateLoader message="Loading password settings" />}>
+        <Suspense fallback={null}>
           <ChangePasswordPage onSignOut={handleLogout} />
         </Suspense>
       </RouteErrorBoundary>
@@ -166,7 +165,7 @@ export default function App() {
 
   return (
     <RouteErrorBoundary key={route}>
-      <Suspense fallback={<HeartRateLoader message="Loading page" />}>
+      <Suspense fallback={null}>
         {dashboard
           ? <GorillaProvider key={user?.id} side="right" eventsUrl="/api/events">{page}</GorillaProvider>
           : page}

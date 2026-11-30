@@ -6,7 +6,7 @@ The server verifies membership; the camera only decodes the QR and sends it over
 
 1. Set a random `SCANNER_API_KEY` of at least 32 characters in `.env` and keep it private. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` locally.
 2. Set `SCANNER_DEVICE_ID=entrance-esp32-cam`. This configuration supports one device; provision separate keys before adding more devices.
-3. Run the API behind HTTPS with a valid certificate and apply the Supabase schema in `supabase/migrations/001_fitpulse_database.sql`. Use a stable `JWT_SECRET` in production. Member records, attendance, payments, equipment, settings, and profile photos are stored in Supabase.
+3. Run the API behind HTTPS with a valid certificate and apply the Supabase migrations through `supabase/migrations/034_single_use_member_qr.sql`. Use a stable `JWT_SECRET` in production. Member records, attendance, payments, equipment, settings, and profile photos are stored in Supabase.
 4. Members need active status and valid start/expiry dates. Legacy/demo accounts without expiry dates must be reviewed or renewed by staff. Dates are not invented automatically.
 
 ## Device setup
@@ -37,7 +37,7 @@ The server verifies membership; the camera only decodes the QR and sends it over
 }
 ```
 
-Reuse the same request ID when retrying the same scan. Generate a new ID for a different scan. Never send an account password or web login token.
+Reuse the same request ID when retrying the same scan while the code is still valid. Generate a new ID for a different scan. Never send an account password or web login token.
 
 | Result | HTTP | `allowed` | Device behavior |
 | --- | --- | --- | --- |

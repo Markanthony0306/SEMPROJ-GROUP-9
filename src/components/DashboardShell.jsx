@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTheme } from './brand/useTheme'
+import DoodleBackground from './DoodleBackground'
 import ProfileAvatar from './ProfileAvatar'
 import Dialog from './Dialog'
 import dayBanner from '../assets/db-day-v.jpg'
@@ -9,6 +11,9 @@ import './DashboardShell.css'
 import MobileLayout from './mobile/MobileLayout'
 import useIsMobile from './mobile/useIsMobile'
 import { useGorilla } from './gorilla/GorillaAssistant'
+import { useAuth } from '../auth/AuthContext'
+import { IconTooltips } from './HoverTooltip'
+import { DashboardDataContext } from './DashboardDataContext'
 
 const bannerStyles = {
   '--dashboard-day-image': `url("${dayBanner}")`,
@@ -16,17 +21,18 @@ const bannerStyles = {
 }
 
 const ADMIN_NAVIGATION = [
+  // Keep the desktop and compact navigation on the same section keys.
   ['Dashboard', 'home'],
   ['Members', 'users'],
   ['Equipment', 'dumbbell'],
   ['Attendance', 'qr'],
   ['Payments', 'wallet'],
   ['Notifications', 'bell'],
-  ['Reports', 'chart'],
+  ['Reports', 'file'],
   ['Settings', 'sliders']
 ]
 const MEMBER_NAVIGATION = [
-  ['Dashboard', 'home'],
+  ['Membership', 'card'],
   ['My QR', 'qr'],
   ['Attendance', 'file'],
   ['Payments', 'wallet'],
@@ -82,6 +88,9 @@ const PATHS = {
       />
     </>
   ),
+  inspection: <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6" />,
+  repair: <path d="M14 7a5 5 0 0 0-6-4l3 3-3 3-3-3a5 5 0 0 0 6 6l8 8a2 2 0 0 0 3-3l-8-8z" />,
+  renew: <path d="M20 7v5h-5M4 17v-5h5m11 0a8 8 0 0 0-14-5m-2 5a8 8 0 0 0 14 5" />,
   file: (
     <>
       <path d="M4 3h11l5 5v13H4zM14 3v6h6M8 13h8M8 17h5" />
@@ -136,6 +145,10 @@ const PATHS = {
   moon: <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" />,
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  'user-plus': <><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v8M15 12h8" /></>,
+  pause: <><path d="M8 5v14M16 5v14" strokeWidth="3" /></>,
+  play: <path d="m8 4 12 8-12 8Z" />,
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />,
   search: <path d="m21 21-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />,
   x: <path d="M6 6l12 12M18 6 6 18" />
 }
@@ -187,6 +200,7 @@ export default function DashboardShell({
   onMemberAlert,
   notificationCount = 0,
   loading = false,
+  dataReady = true,
   children,
   content,
   dialogs,
@@ -198,11 +212,53 @@ export default function DashboardShell({
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [modal, setModal] = useState('')
+  const [transitionedSection, setTransitionedSection] = useState(null)
+  const activeTransition = useRef(null)
   const { dark, toggle } = useTheme()
+  const { signOutPending, signOutError, clearSignOutError } = useAuth()
+  const themeLabel = dark ? 'Use light theme' : 'Use dark theme'
   const isMobile = useIsMobile()
   const registerNavigation = useGorilla()?.registerNavigation
   const isAdmin = role === 'admin'
   const navigation = isAdmin ? ADMIN_NAVIGATION : MEMBER_NAVIGATION
+  const mainRef = useRef(null)
+  const sidebarRef = useRef(null)
+  const menuButtonRef = useRef(null)
+  useEffect(() => {
+    if (!sidebarOpen || isMobile) return
+    sidebarRef.current?.querySelector('[aria-current="page"]')?.focus()
+    function closeNavigation(event) {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+      setSidebarOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    document.addEventListener('keydown', closeNavigation)
+    return () => document.removeEventListener('keydown', closeNavigation)
+  }, [sidebarOpen, isMobile])
+  useEffect(() => {
+    function focusSearch(event) {
+      if (event.key !== '/' || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+          event.altKey || event.repeat || document.querySelector('dialog[open]') ||
+          event.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return
+      const candidates = mainRef.current?.querySelectorAll('input[aria-keyshortcuts="/"]:enabled')
+      const search = Array.from(candidates || [])
+        .find((input) => input.getClientRects().length)
+      if (!search) return
+      event.preventDefault()
+      search.focus()
+    }
+    document.addEventListener('keydown', focusSearch)
+    return () => document.removeEventListener('keydown', focusSearch)
+  }, [])
+  useEffect(() => () => {
+    activeTransition.current?.skipTransition()
+    activeTransition.current = null
+  }, [])
+  useEffect(() => {
+    if (transitionedSection !== null && activeSection !== transitionedSection) {
+      setTransitionedSection(null)
+    }
+  }, [activeSection, transitionedSection])
   useEffect(() => registerNavigation?.(({ section, memberId }) => {
     if (!navigation.some(([label]) => label === section)) return
     setSidebarOpen(false)
@@ -212,32 +268,146 @@ export default function DashboardShell({
   }), [isAdmin, navigation, onMemberAlert, onSectionChange, registerNavigation])
   useEffect(() => {
     // A tab without a desktop counterpart falls back to its existing desktop screen.
-    if (!isMobile && Object.hasOwn({ More: true, Membership: true, Activities: true }, activeSection)) {
-      onSectionChange(activeSection === 'Activities' ? 'Attendance' : activeSection === 'More' ? 'Settings' : 'Dashboard')
+    if (!isMobile && Object.hasOwn({ More: true, Activities: true }, activeSection)) {
+      onSectionChange(activeSection === 'Activities' ? 'Attendance' : 'Settings')
     }
   }, [activeSection, isMobile, onSectionChange])
   const select = (section) => {
-    setSidebarOpen(false)
-    onSectionChange(section)
+    function change() {
+      setSidebarOpen(false)
+      onSectionChange(section)
+    }
+    if (section === activeSection && !activeTransition.current) {
+      change()
+      return
+    }
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      activeTransition.current?.skipTransition()
+      activeTransition.current = null
+      setTransitionedSection(null)
+      change()
+      return
+    }
+    activeTransition.current?.skipTransition()
+    const transition = document.startViewTransition(() => {
+      if (activeTransition.current !== transition) return
+      flushSync(() => {
+        setTransitionedSection(section)
+        change()
+      })
+    })
+    activeTransition.current = transition
+    const clearTransition = () => {
+      if (activeTransition.current === transition) activeTransition.current = null
+    }
+    transition.finished.then(clearTransition, clearTransition)
+  }
+  const confirmation = modal && (
+    <Dialog
+      title={modal === 'logout' ? 'Sign out?' : 'Profile Details'}
+      busy={modal === 'logout' && signOutPending}
+      onClose={() => setModal('')}
+    >
+      {modal === 'logout' ? (
+        <>
+          <p className="modal-copy">You’ll need to sign in again to use FitPulse.</p>
+          {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
+          <div className="ma">
+            <button className="btn ghost cancel-button" type="button" disabled={signOutPending} onClick={() => setModal('')}>
+              Cancel
+            </button>
+            <button className="btn" type="button" disabled={signOutPending} onClick={onSignOut}>
+              <Icon name="out" size={16} />
+              {signOutPending ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="center">
+            <ProfileAvatar user={user} large />
+            <b className="profile-name">{user?.name || 'FitPulse User'}</b>
+            <span className={`pill ${isAdmin ? 'p-warn' : 'p-ok'}`}>
+              {isAdmin ? 'Administrator' : 'Member'}
+            </span>
+          </div>
+          <div className="info">
+            <span>Email</span>
+            {user?.email || 'Not available'}
+            {!isAdmin && (
+              <>
+                <span>Member ID</span>
+                {user?.memberCode || user?.id || 'Not available'}
+                <span>Plan</span>
+                {user?.plan || 'Not available'}
+              </>
+            )}
+          </div>
+          <div className="ma">
+            <button className="btn ghost cancel-button" type="button" onClick={() => setModal('')}>
+              Cancel
+            </button>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => {
+                setModal('')
+                select('Settings')
+              }}
+            >
+              <Icon name="sliders" size={16} />
+              Settings
+            </button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  )
+  const profile = (
+    <button
+      className="chip sidebar-profile"
+      type="button"
+      aria-label="Profile details"
+      aria-haspopup="dialog"
+      onClick={() => setModal('profile')}
+      disabled={profileLoading}
+    >
+      <ProfileAvatar user={profileLoading ? null : user} />
+      <span className="sidebar-profile-copy">
+        <b>{profileLoading ? 'Loading profile…' : user?.name || 'FitPulse User'}</b>
+        <small>{isAdmin ? 'Administrator' : 'FitPulse member'}</small>
+      </span>
+    </button>
+  )
+  const confirmSignOut = () => {
+    clearSignOutError?.()
+    setModal('logout')
   }
   if (isMobile) {
     return (
-      <MobileLayout activeSection={activeSection} onSectionChange={onSectionChange}
-        onSignOut={onSignOut} onCreateMember={onCreateMember} role={role} className={className}
-        loading={loading} Brand={Brand} Icon={Icon} dark={dark} toggle={toggle}
-        content={mobileViews[activeSection] ?? content} dialogs={dialogs} qr={mobileQr}
+      <MobileLayout activeSection={activeSection} onSectionChange={select} mainRef={mainRef}
+        onCreateMember={onCreateMember} role={role} className={className}
+        profile={profile} Icon={Icon} dark={dark} toggle={toggle} onConfirmSignOut={confirmSignOut}
+        loading={loading}
+        content={<DashboardDataContext.Provider value={{ ready: dataReady, loading }}>
+          {mobileViews[activeSection] ?? content}
+        </DashboardDataContext.Provider>}
+        dialogs={<>{dialogs}{confirmation}</>} qr={mobileQr}
       >
+        <IconTooltips />
         {children}
       </MobileLayout>
     )
   }
   return (
     <div className={`app ${className}`} style={bannerStyles}>
-      <aside className={`clay${sidebarOpen ? ' open' : ''}`}>
+      <IconTooltips />
+      <DoodleBackground />
+      <aside ref={sidebarRef} className={`clay${sidebarOpen ? ' open' : ''}`} id="fitpulse-sidebar">
         <div className="logo brand">
           <Brand />
         </div>
-        <div id="nav">
+        <nav id="nav" aria-label="Main navigation">
           {navigation.map(([label, icon]) => (
             <button
               className={`nav${activeSection === label ? ' on' : ''}`}
@@ -258,143 +428,53 @@ export default function DashboardShell({
               )}
             </button>
           ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="sidebar-account">
+            {profile}
+            <button className="ib" type="button" onClick={toggle} aria-label={themeLabel}>
+              <Icon name={dark ? 'sun' : 'moon'} />
+            </button>
+          </div>
+          <button className="nav" type="button" onClick={confirmSignOut}>
+            <Icon name="out" />
+            <span>Sign out</span>
+          </button>
         </div>
-        <div className="spacer" />
-        <button className="nav" type="button" onClick={() => setModal('logout')}>
-          <Icon name="out" />
-          <span>Sign out</span>
-        </button>
       </aside>
       <div className={`ov${sidebarOpen ? ' show' : ''}`} onClick={() => setSidebarOpen(false)} />
-      <main>
-        <header className="clay">
+      <main ref={mainRef}>
+        <div className="dashboard-page-title">
           <button
             className="ib"
             id="menuBtn"
+            ref={menuButtonRef}
             type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open navigation"
+            onClick={() => setSidebarOpen((open) => !open)}
+            aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
+            aria-controls="fitpulse-sidebar"
+            aria-expanded={sidebarOpen}
           >
             <Icon name="menu" />
           </button>
-          <h1>{activeSection}</h1>
-          <button
-            className="ib"
-            type="button"
-            onClick={toggle}
-            title="Toggle theme"
-            aria-label="Toggle theme"
-          >
-            <Icon name={dark ? 'sun' : 'moon'} />
-          </button>
-
-          <button
-            className="chip"
-            type="button"
-            onClick={() => setModal('profile')}
-            disabled={profileLoading}
-          >
-            <div>
-              <b>
-                {profileLoading
-                  ? 'Loading profile...'
-                  : user?.name || 'FitPulse User'}
-              </b>
-
-              <small>
-                {isAdmin ? 'Administrator' : 'FitPulse member'}
-              </small>
-            </div>
-
-            {profileLoading ? (
-              <span
-                aria-hidden="true"
-                style={{
-                  display: 'inline-block',
-                  width: 42,
-                  height: 42,
-                  borderRadius: '50%',
-                  background: 'rgba(255,255,255,0.12)'
-                }}
-              />
-            ) : (
-              <ProfileAvatar user={user} />
-            )}
-          </button>
-
-        </header>
-        <div className="dashboard-stage">
+          <h1 className="dashboard-accessible-title">{activeSection}</h1>
+        </div>
+        <div className="dashboard-stage fitpulse-transition-view">
           <section
             id="view"
             key={activeSection}
-            className="grid dashboard-content is-ready"
             aria-busy={loading}
+            className={`grid dashboard-content is-ready${loading || activeSection === transitionedSection ? ' skip-entrance' : ''}`}
           >
             {children}
-            {content}
+            <DashboardDataContext.Provider value={{ ready: dataReady, loading }}>
+              {content}
+            </DashboardDataContext.Provider>
             {dialogs}
           </section>
         </div>
       </main>
-      {modal && (
-        <Dialog
-          title={modal === 'logout' ? 'Sign out?' : 'Profile Details'}
-          onClose={() => setModal('')}
-        >
-          {modal === 'logout' ? (
-            <>
-              <p className="modal-copy">Are you sure you want to sign out of FitPulse?</p>
-              <div className="ma">
-                <button className="btn ghost cancel-button" type="button" onClick={() => setModal('')}>
-                  Cancel
-                </button>
-                <button className="btn" type="button" onClick={onSignOut}>
-                  <Icon name="out" size={16} />
-                  Sign out
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="center">
-                <ProfileAvatar user={user} large />
-                <b className="profile-name">{user?.name || 'FitPulse User'}</b>
-                <span className={`pill ${isAdmin ? 'p-warn' : 'p-ok'}`}>
-                  {isAdmin ? 'Administrator' : 'Member'}
-                </span>
-              </div>
-              <div className="info">
-                <span>Email</span>
-                {user?.email || 'Not available'}
-                {!isAdmin && (
-                  <>
-                    <span>Member ID</span>
-                    {user?.memberCode || user?.id || 'Not available'}
-                    <span>Plan</span>
-                    {user?.plan || 'Not available'}
-                  </>
-                )}
-              </div>
-              <div className="ma">
-                <button className="btn ghost cancel-button" type="button" onClick={() => setModal('')}>
-                  Cancel
-                </button>
-                <button
-                  className="btn"
-                  type="button"
-                  onClick={() => {
-                    setModal('')
-                    select('Settings')
-                  }}
-                >
-                  <Icon name="sliders" size={16} />
-                  Settings
-                </button>
-              </div>
-            </>
-          )}
-        </Dialog>
-      )}
+      {confirmation}
     </div>
   )
 }

@@ -3,6 +3,8 @@ import unittest
 import io
 import os
 import json
+import runpy
+import sys
 from contextlib import redirect_stdout
 from unittest.mock import patch
 import numpy as np
@@ -10,6 +12,20 @@ import verify
 
 
 class BiometricWorkerTests(unittest.TestCase):
+    def test_document_helpers_load_without_the_retired_local_ocr_package(self):
+        with patch.dict(sys.modules, {"pytesseract": None}):
+            helpers = runpy.run_path(verify.__file__, run_name="document_helpers_test")
+        self.assertIsNone(helpers["configure_tesseract"]())
+
+    def test_api_id_check_does_not_run_tesseract_or_python_face_recognition(self):
+        image = np.full((300, 480, 3), 130, dtype=np.uint8)
+        with patch.object(verify, "read_image", return_value=image), \
+                patch.object(verify, "read_id_text", side_effect=AssertionError("OCR must use the API")), \
+                patch.object(verify, "descriptor", side_effect=AssertionError("Faces must use face-api.js")):
+            result = verify.verify_id({"image": "fixture", "idType": "passport", "name": "Mia Cruz", "recognizedText": "PASSPORT MIA CRUZ"}, None, None)
+        self.assertTrue(result['ok'])
+        self.assertTrue(result['portraitImage'].startswith('data:image/jpeg;base64,'))
+
     def test_configure_tesseract_explicit_path(self):
         old = verify.pytesseract.pytesseract.tesseract_cmd
         try:
@@ -124,7 +140,7 @@ class BiometricWorkerTests(unittest.TestCase):
     def test_dark_id_preview_gives_lighting_hint(self):
         image = np.full((300, 480, 3), 30, dtype=np.uint8)
         with patch.object(verify, "read_image", return_value=image):
-            result = verify.document_guidance({"image": "data:placeholder"})
+            result = verify.document_guidance({"image": "data:placeholder", "idType": "passport"})
         self.assertEqual(result["code"], "LOW_LIGHT")
         self.assertFalse(result["ready"])
 

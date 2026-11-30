@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import sharp from 'sharp'
+import { createIdentityEngine } from './identityEngine.js'
+
+test('both facial operations dispatch to face-api.js without starting Python or OCR', async () => {
+  const calls = []
+  const engine = createIdentityEngine({
+    worker: async () => assert.fail('Facial operations must not start Python'),
+    ocr: async () => assert.fail('Facial operations must not call OCR'),
+    face: async input => { calls.push(input.task); return { ok: true } }
+  })
+  await engine({ task: 'face-guidance' })
+  await engine({ task: 'face' })
+  assert.deepEqual(calls, ['face-guidance', 'face'])
+})
+
+test('final ID verification uses API text and a face-api.js portrait descriptor', async () => {
+  const image = 'data:image/png;base64,' + (await sharp({ create: { width: 320, height: 200, channels: 3, background: '#ddd' } }).png().toBuffer()).toString('base64')
+  const engine = createIdentityEngine({
+    ocr: async () => ['PASSPORT', 'MIA CRUZ'],
+    worker: async input => {
+      assert.equal(input.task, 'id-api-check')
+      assert.equal(input.recognizedText, 'PASSPORT MIA CRUZ')
+      return { portraitImage: image }
+    },
+    portrait: async () => ({ embedding: Array(128).fill(.1), model: 'face-api.js-0.22.2' })
+  })
+  const result = await engine({ task: 'id', image, idType: 'passport', recognizedText: 'untrusted caller text' })
+  assert.equal(result.model, 'face-api.js-0.22.2')
+  assert.equal(result.embedding.length, 128)
+})
+
+test('live OCR reads the detected document crop rather than background text', async () => {
+  const crop = 'data:image/png;base64,' + (await sharp({ create: { width: 40, height: 20, channels: 3, background: '#ddd' } }).png().toBuffer()).toString('base64')
+  let receivedCrop = false
+  const engine = createIdentityEngine({
+    worker: async input => input.geometryOnly ? { code: 'OCR_REQUIRED', ocrImage: crop } : { ready: true },
+    ocr: async bytes => {
+      const metadata = await sharp(bytes).metadata()
+      assert.equal(metadata.width, 40)
+      receivedCrop = true
+      return ['PASSPORT', 'MIA CRUZ']
+    }
+  })
+  const result = await engine({ task: 'id-guidance', image: 'the full frame must never reach OCR' })
+  assert.equal(result.ready, true)
+  assert.equal(receivedCrop, true)
+})

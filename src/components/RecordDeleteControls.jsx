@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import Dialog from './Dialog'
@@ -57,7 +57,6 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState('')
-  const confirmationHelpId = useId()
   const actionLock = useRef(false)
   const all = target.all === true
   const details = CATEGORIES[target.category]
@@ -127,9 +126,7 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
         <p className="modal-copy">
           {all ? (
             <>
-              Clear all <strong>{target.scopeLabel || `${details.title} records`}</strong>?
-              Currently loaded: {target.count}. This includes records hidden by
-              search.
+              {target.count} records loaded. This also clears records on other pages or hidden by search.
             </>
           ) : (
             <>
@@ -151,15 +148,11 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
               onChange={(event) => setConfirmation(event.target.value)}
               required
               pattern="CLEAR"
-              aria-describedby={confirmationHelpId}
               autoComplete="off"
               spellCheck={false}
               disabled={busy}
               data-autofocus
             />
-            <small id={confirmationHelpId} className="form-help">
-              The clear button is enabled after you type CLEAR in capital letters.
-            </small>
           </label>
         )}
         <div className="ma">

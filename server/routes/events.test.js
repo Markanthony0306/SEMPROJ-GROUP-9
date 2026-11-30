@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import test from 'node:test'
 import express from 'express'
 import { eventRoutes } from './events.js'
@@ -21,12 +21,12 @@ test('stream tickets are scoped and alerts are isolated by role and account', as
       ['member-b', 'member']
     ].map(([id, role]) => [id, { id, role, status: 'active', authVersion: 0 }])
   )
-  const { createSession, authenticate, authenticateEventStream } = createSessionAuth({
+  const { createSession, authenticate, authenticateEventStream, validateEventSession } = createSessionAuth({
     jwtSecret,
-    loadAccount: async (id) => accounts[id],
-    membershipStatus: (account) => account.status
+    membershipStatus: (account) => account.status,
+    sessionStore: { readAccount: async (id) => accounts[id] }
   })
-  const events = createFitPulseEvents()
+  const events = createFitPulseEvents(undefined, validateEventSession)
   const app = express()
   app.use('/api', eventRoutes({ authenticate, authenticateEventStream, events, jwtSecret }))
   app.get('/private', authenticate, (_req, res) => res.sendStatus(204))
@@ -72,16 +72,16 @@ test('stream tickets are scoped and alerts are isolated by role and account', as
       })
     )
 
-    events.emitEvent(
+    await events.emitEvent(
       { to: 'admins' },
       gorillaEvents.memberCreated('Taylor Cruz', 'new-member')
     )
-    events.emitEvent(
+    await events.emitEvent(
       { to: { userId: 'member-a' } },
       gorillaEvents.payment(null, 500, 'Cash')
     )
     for (const [id] of readers)
-      events.emitEvent({ to: { userId: id } }, { type: 'info', title: 'End', message: 'Sentinel' })
+      await events.emitEvent({ to: { userId: id } }, { type: 'info', title: 'End', message: 'Sentinel' })
 
     for (const [id, reader] of readers) {
       const decoder = new TextDecoder()
@@ -110,10 +110,68 @@ test('stream tickets are scoped and alerts are isolated by role and account', as
   }
 })
 
+async function openTestStream(auth, events, account) {
+  const req = {
+    method: 'POST', path: '/api/events/ticket',
+    headers: { authorization: `Bearer ${auth.createSession(account).token}` }
+  }
+  await auth.authenticate(req, {}, () => {})
+  const writes = []
+  const response = Object.assign(new EventEmitter(), {
+    write: (line) => { writes.push(line); return true },
+    end() { this.writableEnded = true; this.emit('close') }
+  })
+  events.subscribe({ ...req.user, sessionExp: req.user.exp }, response)
+  return { user: req.user, writes, response }
+}
+
+test('notifications stop when an open stream loses its account role', async () => {
+  const account = { id: 'active-admin', role: 'admin', status: 'active' }
+  const auth = createSessionAuth({
+    jwtSecret: 'events-test-only',
+    membershipStatus: (value) => value.status,
+    sessionStore: { readAccount: async () => account }
+  })
+  const events = createFitPulseEvents(undefined, auth.validateEventSession)
+  const { writes, response } = await openTestStream(auth, events, account)
+  await events.emitEvent({ to: 'admins' }, gorillaEvents.equipmentAdded('Treadmill'))
+  assert.equal(writes.length, 1)
+
+  account.role = 'user'
+  await events.emitEvent({ to: 'admins' }, gorillaEvents.equipmentAdded('Bike'))
+  assert.equal(writes.length, 1, 'A former administrator cannot receive further staff notifications')
+  assert.equal(response.writableEnded, true)
+})
+
+test('notifications stop for the session revoked on another API instance', async () => {
+  const account = { id: 'active-admin', role: 'admin', status: 'active' }
+  const revoked = new Set()
+  const config = {
+    jwtSecret: 'events-test-only',
+    membershipStatus: (value) => value.status,
+    sessionStore: {
+      readAccount: async (_id, sessionId) => revoked.has(sessionId) ? null : account,
+      revoke: async (sessionId) => { revoked.add(sessionId) }
+    }
+  }
+  const auth = createSessionAuth(config)
+  const otherInstance = createSessionAuth(config)
+  const events = createFitPulseEvents(undefined, auth.validateEventSession)
+  const ended = await openTestStream(auth, events, account)
+  const remaining = await openTestStream(auth, events, account)
+
+  await otherInstance.revokeSession(ended.user)
+  await events.emitEvent({ to: 'admins' }, gorillaEvents.equipmentAdded('Bike'))
+
+  assert.equal(ended.response.writableEnded, true)
+  assert.equal(ended.writes.length, 0)
+  assert.equal(remaining.writes.length, 1)
+})
+
 test('equipment routes announce saved changes once and skip a repeated condition', async () => {
   const handlers = {}
   const app = Object.fromEntries(
-    ['get', 'post', 'patch'].map((method) => [
+    ['get', 'post', 'patch', 'delete'].map((method) => [
       method, (_path, ...callbacks) => { handlers[method] = callbacks.at(-1) }
     ])
   )

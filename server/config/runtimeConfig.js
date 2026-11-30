@@ -32,6 +32,7 @@ export function createRuntimeConfig() {
 
   const port = Number(process.env.PORT || 3001)
   const isProduction = process.env.NODE_ENV === 'production'
+  const host = process.env.FITPULSE_HOST || (isProduction ? '0.0.0.0' : '127.0.0.1')
   const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '')
 
   // Never fall back to a hard-coded signing key: someone could forge sessions with
@@ -50,5 +51,5 @@ export function createRuntimeConfig() {
     .map((origin) => origin.trim())
     .filter(Boolean)
 
-  return { port, isProduction, clientUrl, jwtSecret, corsOrigins }
+  return { port, host, clientUrl, jwtSecret, corsOrigins }
 }

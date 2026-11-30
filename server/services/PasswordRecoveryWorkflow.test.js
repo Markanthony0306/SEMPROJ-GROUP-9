@@ -2,8 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PasswordRecoveryService, PasswordRecoveryWorkflowError } from './PasswordRecoveryService.js'
 import { PasswordRecoveryWorkflow } from './PasswordRecoveryWorkflow.js'
+import { PasswordRecoveryRepository } from '../repositories/PasswordRecoveryRepository.js'
 
-function setup({ profile = { email: 'member@example.com', status: 'active' }, lookupError = null, sendError = null, exchangeError = null, exchangeToken = 'recovery-token', authError = null, authUser = { id: 'auth-1' }, linkedProfile = { id: 'member-1', auth_user_id: 'auth-1', auth_version: 2 }, linkedError = null, updateError = null, stateError = null } = {}) {
+function setup({
+  profile = { email: 'member@example.com', status: 'active' },
+  lookupError, sendError, authError,
+  authUser = { id: 'auth-1', email: 'member@example.com' },
+  linkedProfile = { id: 'member-1', auth_user_id: 'auth-1', email: 'member@example.com' },
+  linkedError, updateError, stateError
+} = {}) {
   const calls = []
   const repository = {
     async findProfileByEmail(email) {
@@ -14,12 +21,8 @@ function setup({ profile = { email: 'member@example.com', status: 'active' }, lo
       calls.push(['sendResetLink', email, redirectTo])
       return { error: sendError }
     },
-    async exchangeCode(code) {
-      calls.push(['exchangeCode', code])
-      return { data: { session: exchangeToken ? { access_token: exchangeToken } : null }, error: exchangeError }
-    },
-    async getAuthUser(token) {
-      calls.push(['getAuthUser', token])
+    async verifyRecovery(tokenHash) {
+      calls.push(['verifyRecovery', tokenHash])
       return { data: { user: authUser }, error: authError }
     },
     async findLinkedProfile(authId) {
@@ -31,8 +34,8 @@ function setup({ profile = { email: 'member@example.com', status: 'active' }, lo
       return { error: updateError }
     },
     async updatePasswordState(state) {
-      calls.push(['updatePasswordState', state.id, state.auth_version])
-      return { error: stateError }
+      calls.push(['updatePasswordState', state.id])
+      return { data: stateError ? null : { id: state.id }, error: stateError }
     }
   }
   const workflow = new PasswordRecoveryWorkflow({
@@ -47,7 +50,9 @@ function setup({ profile = { email: 'member@example.com', status: 'active' }, lo
   return { workflow, calls }
 }
 const generic = { message: 'If that email exists, a reset link was sent.' }
-const resetArgs = { body: { password: 'newpassword123' }, authorization: 'Bearer user-session-token' }
+const resetArgs = { password: 'newpassword123', tokenHash: 'fixture-recovery-otp-hash' }
+const expired = 'Your reset link is invalid or expired. Request a new one.'
+const requestNewLink = 'Unable to reset your password. Request a new link and try again.'
 
 async function checkRejection(thunk, status, message) {
   await assert.rejects(thunk, err =>
@@ -76,7 +81,7 @@ test('forgot-password sends the same Supabase reset link for active profiles', a
 })
 
 test('forgot-password retains its database-lookup error response', async () => {
-  const { workflow } = setup({ lookupError: { message: 'DB down' } })
+  const { workflow } = setup({ lookupError: { code: 'lookup_failed' } })
   await checkRejection(
     () => workflow.forgotPassword({ email: 'member@example.com' }),
     500,
@@ -84,58 +89,61 @@ test('forgot-password retains its database-lookup error response', async () => {
   )
 })
 
-test('session exchange requires an authorization code and returns the existing access token', async () => {
-  const { workflow, calls } = setup()
-  await checkRejection(() => workflow.exchangeSession({}), 400, 'The reset authorization code is missing.')
-  assert.deepEqual(calls, [])
-  assert.deepEqual(await workflow.exchangeSession({ code: 'test-code' }), { accessToken: 'recovery-token' })
+test('forgot-password keeps provider delivery errors private', async () => {
+  const { workflow } = setup({ sendError: { code: 'over_email_send_rate_limit' } })
+  assert.deepEqual(await workflow.forgotPassword({ email: 'member@example.com' }), generic)
 })
 
-test('session exchange rejects expired or invalid codes', async () => {
-  const { workflow } = setup({ exchangeError: { message: 'invalid' } })
-  await checkRejection(
-    () => workflow.exchangeSession({ code: 'old-code' }),
-    401,
-    'This reset link is invalid or expired. Request a new one.'
-  )
-})
-
-test('reset rejects invalid password, token, and recovery session before updates', async () => {
+test('reset rejects an invalid password or unusable recovery proof before updates', async () => {
   const bad = setup()
-  await checkRejection(() => bad.workflow.resetPassword({ body: { password: 'short' }, authorization: '' }), 400, 'Invalid password')
-  await checkRejection(() => bad.workflow.resetPassword({ body: { password: 'newpassword123' }, authorization: '' }), 401, 'Your reset link is invalid or expired. Request a new one.')
+  await checkRejection(() => bad.workflow.resetPassword({ password: 'short' }), 400, 'Invalid password')
+  await checkRejection(() => bad.workflow.resetPassword({ password: resetArgs.password }), 401, expired)
   assert.deepEqual(bad.calls, [])
-  const auth = setup({ authError: { message: 'invalid token' } })
-  await checkRejection(() => auth.workflow.resetPassword(resetArgs), 401, 'Your reset link is invalid or expired. Request a new one.')
+  const auth = setup({ authError: { code: 'otp_expired' } })
+  await checkRejection(() => auth.workflow.resetPassword(resetArgs), 401, expired)
+  assert.deepEqual(auth.calls, [['verifyRecovery', resetArgs.tokenHash]])
 })
 
 test('reset rejects missing linked user before updating password', async () => {
   const { workflow, calls } = setup({ linkedProfile: null })
-  await checkRejection(() => workflow.resetPassword(resetArgs), 400, 'Unable to find your FitPulse account.')
+  await checkRejection(() => workflow.resetPassword(resetArgs), 401, expired)
   assert.ok(!calls.some(x => x[0] === 'setAuthPassword'))
 })
 
-test('reset persists both Auth password and increased token version in the original order', async () => {
+test('repository asks Supabase to verify the hash for recovery', async () => {
+  const repository = new PasswordRecoveryRepository({
+    createAuthClient: () => ({
+      auth: { verifyOtp: async (params) => params }
+    })
+  })
+  assert.deepEqual(await repository.verifyRecovery(resetArgs.tokenHash), {
+    type: 'recovery',
+    token_hash: resetArgs.tokenHash
+  })
+})
+
+test('reset verifies the recovery hash before changing the linked password', async () => {
   const { workflow, calls } = setup()
   assert.deepEqual(await workflow.resetPassword(resetArgs), {
     message: 'Password reset successfully. Please log in with your new password.'
   })
   assert.deepEqual(calls, [
-    ['getAuthUser', 'user-session-token'],
+    ['verifyRecovery', resetArgs.tokenHash],
     ['findLinkedProfile', 'auth-1'],
     ['setAuthPassword', 'auth-1', 'newpassword123'],
-    ['updatePasswordState', 'member-1', 2]
+    ['updatePasswordState', 'member-1']
   ])
 })
 
-test('reset preserves the existing Auth-update failure behavior', async () => {
-  const { workflow, calls } = setup({ updateError: { message: 'Auth down' } })
-  await checkRejection(() => workflow.resetPassword(resetArgs), 500, 'Unable to reset your password. Please try again.')
+test('reset keeps the profile state when Auth rejects the password update', async () => {
+  const { workflow, calls } = setup({ updateError: { code: 'update_failed' } })
+  await checkRejection(() => workflow.resetPassword(resetArgs), 500, requestNewLink)
   assert.ok(!calls.some(call => call[0] === 'updatePasswordState'))
 })
 
-test('reset preserves the existing profile-update failure behavior after Auth changed', async () => {
-  const { workflow, calls } = setup({ stateError: { message: 'Profile update down' } })
-  await checkRejection(() => workflow.resetPassword(resetArgs), 500, 'Unable to reset your password. Please try again.')
+test('reset reports a partial result if clearing the setup flag fails after Auth changed', async () => {
+  const { workflow, calls } = setup({ stateError: { code: 'write_failed' } })
+  await checkRejection(() => workflow.resetPassword(resetArgs), 503,
+    'Your password changed, but FitPulse could not clear your password setup requirement. Contact the front desk.')
   assert.ok(calls.some(call => call[0] === 'setAuthPassword'))
 })

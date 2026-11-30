@@ -1,0 +1,627 @@
+{
+  "nodes": [
+    {
+      "id": "biometrics_readme",
+      "label": "FitPulse offline ID and facial verification documentation",
+      "file_type": "document",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_offline_verification",
+      "label": "Local, API-key-free ID and facial verification",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Verification runs locally using OCR, face detection, and face recognition. It refuses to pass until the separately installed Tesseract binary and model weights are available."
+    },
+    {
+      "id": "biometrics_readme_tesseract_ocr",
+      "label": "Tesseract OCR",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_yunet",
+      "label": "OpenCV Zoo YuNet face detection",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_sface",
+      "label": "OpenCV Zoo SFace face recognition",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_model_binary_validation",
+      "label": "Validate downloaded ONNX model binaries",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Downloaded models must be actual binaries rather than Git LFS pointers or HTML. YuNet is approximately 230 KB and SFace approximately 37 MB."
+    },
+    {
+      "id": "biometrics_readme_fitpulse_tesseract_exe",
+      "label": "FITPULSE_TESSERACT_EXE",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "An explicit backend executable path provides an alternative when tesseract.exe is unavailable on PATH."
+    },
+    {
+      "id": "biometrics_readme_fitpulse_biometric_python",
+      "label": "FITPULSE_BIOMETRIC_PYTHON",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Selects a different Python interpreter for the verification worker; otherwise Windows uses py -3 and other platforms use python. Changing it requires restarting the backend."
+    },
+    {
+      "id": "biometrics_readme_migration_027",
+      "label": "027_payment_methods_and_face_enrollment.sql",
+      "file_type": "document",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_payment_methods",
+      "label": "Supabase public.payment_methods: Cash and GCash",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_biometric_enrollment",
+      "label": "Biometric face enrollment",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "New tables are separate from the retired identity-verification schema. Old facial templates are not recovered; newly created members require enrollment."
+    },
+    {
+      "id": "biometrics_readme_atomic_member_registration",
+      "label": "Atomic member-registration wrapper",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_migration_026",
+      "label": "026_configure_gcash_payment_method.sql",
+      "file_type": "document",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "The older migration added GCash only."
+    },
+    {
+      "id": "biometrics_readme_migration_025",
+      "label": "025_remove_identity_verification.sql",
+      "file_type": "document",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "This destructive migration must not be rerun after migration 027."
+    },
+    {
+      "id": "biometrics_readme_backend_secret_isolation",
+      "label": "Keep SUPABASE_SECRET_KEY and JWT_SECRET out of the Vite frontend",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_readme_existing_member_login",
+      "label": "Existing-member password-login compatibility",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Members without enrollment retain prior password-login behavior if created before the migration policy timestamp."
+    },
+    {
+      "id": "biometrics_readme_create_member_workflow",
+      "label": "Admin Create Member verification workflow",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "The workflow collects member details, payment, ID type, consent, live ID capture, and right/left/front face scans. Successful verification displays the temporary password once."
+    },
+    {
+      "id": "biometrics_readme_facial_login_challenge",
+      "label": "Right-left-forward facial login challenge",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Newly created members must complete the facial challenge after password sign-in before receiving a session."
+    },
+    {
+      "id": "biometrics_readme_id_text_matching",
+      "label": "Match printed ID type and member first/last name",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Government IDs generally do not contain member email addresses or phone numbers. Poor OCR may require retaking the ID."
+    },
+    {
+      "id": "biometrics_readme_anti_spoofing_limitations",
+      "label": "Pose-only challenges lack production-grade anti-spoofing",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Static images or recorded videos may fool pose-only challenges. Face thresholds and head-turn estimates need evaluation on representative devices and ID styles; consequential checks require manual review and an accessible non-biometric alternative."
+    },
+    {
+      "id": "biometrics_readme_embedding_storage",
+      "label": "128-number biometric face embedding storage",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "The worker does not save ID or webcam images. The database stores an embedding associated with each new member and removes it through ON DELETE CASCADE when the member is deleted."
+    },
+    {
+      "id": "biometrics_readme_biometric_privacy",
+      "label": "Biometric consent, credential restrictions, HTTPS, and retention",
+      "file_type": "rationale",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Biometric data requires clear consent, restricted database credentials, HTTPS for off-device cameras, defined retention requirements, and safeguards under applicable privacy rules."
+    },
+    {
+      "id": "biometrics_requirements",
+      "label": "Offline biometric Python requirements",
+      "file_type": "document",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_requirements_opencv_contrib_python",
+      "label": "opencv-contrib-python >=4.8,<5",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_requirements_numpy",
+      "label": "numpy >=1.24",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_requirements_pytesseract",
+      "label": "pytesseract >=0.3.10",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "biometrics_requirements_pymupdf",
+      "label": "PyMuPDF >=1.24,<2",
+      "file_type": "concept",
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Only needed for uploaded PDF ID documents."
+    }
+  ],
+  "edges": [
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_readme_offline_verification",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_offline_verification",
+      "target": "biometrics_readme_tesseract_ocr",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_offline_verification",
+      "target": "biometrics_readme_yunet",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_offline_verification",
+      "target": "biometrics_readme_sface",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_model_binary_validation",
+      "target": "biometrics_readme_yunet",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_model_binary_validation",
+      "target": "biometrics_readme_sface",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_fitpulse_tesseract_exe",
+      "target": "biometrics_readme_tesseract_ocr",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_fitpulse_biometric_python",
+      "target": "biometrics_readme_offline_verification",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_requirements",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_readme_migration_027",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_migration_027",
+      "target": "biometrics_readme_payment_methods",
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_migration_027",
+      "target": "biometrics_readme_biometric_enrollment",
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_migration_027",
+      "target": "biometrics_readme_atomic_member_registration",
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_readme_migration_026",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_readme_migration_025",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_migration_025",
+      "target": "biometrics_readme_migration_027",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_readme_backend_secret_isolation",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_existing_member_login",
+      "target": "biometrics_readme_migration_027",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_create_member_workflow",
+      "target": "biometrics_readme_biometric_enrollment",
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_create_member_workflow",
+      "target": "biometrics_readme_id_text_matching",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_facial_login_challenge",
+      "target": "biometrics_readme_biometric_enrollment",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_anti_spoofing_limitations",
+      "target": "biometrics_readme_facial_login_challenge",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_embedding_storage",
+      "target": "biometrics_readme_biometric_enrollment",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme_biometric_privacy",
+      "target": "biometrics_readme_embedding_storage",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_requirements",
+      "target": "biometrics_requirements_opencv_contrib_python",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_requirements",
+      "target": "biometrics_requirements_numpy",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_requirements",
+      "target": "biometrics_requirements_pytesseract",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_requirements",
+      "target": "biometrics_requirements_pymupdf",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\requirements.txt",
+      "source_location": null,
+      "weight": 1
+    },
+    {
+      "source": "biometrics_readme",
+      "target": "biometrics_requirements_pymupdf",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md",
+      "source_location": null,
+      "weight": 1
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "biometrics_readme_local_verification_stack",
+      "label": "Local OCR, face detection, and face recognition stack",
+      "nodes": [
+        "biometrics_readme_offline_verification",
+        "biometrics_readme_tesseract_ocr",
+        "biometrics_readme_yunet",
+        "biometrics_readme_sface"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1,
+      "source_file": "C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\server\\biometrics\\README.md"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "token_usage_status": "unavailable: collaboration tool result does not expose usage; zero values are placeholders"
+}

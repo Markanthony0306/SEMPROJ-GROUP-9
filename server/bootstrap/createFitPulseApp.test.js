@@ -8,9 +8,10 @@ const cwd = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 function inspectApp() {
   const source = `
     const { createFitPulseApp } = await import('./server/bootstrap/createFitPulseApp.js')
-    const { app, port, accountSeedWorkflow } = createFitPulseApp()
+    const { app, port, host, accountSeedWorkflow } = createFitPulseApp()
     console.log('APP_AUDIT=' + JSON.stringify({
       port,
+      host,
       hasSeedWorkflow: typeof accountSeedWorkflow.run === 'function',
       routes: app.router.stack.filter(x => x.route).map(x => [x.route.path, Object.keys(x.route.methods).join(',')]),
       lastMiddleware: app.router.stack.at(-1)?.handle?.name
@@ -28,6 +29,7 @@ function inspectApp() {
       SUPABASE_PUBLISHABLE_KEY: 'unit-test-only',
       JWT_SECRET: 'unit-test-only',
       NODE_ENV: 'test',
+      FITPULSE_HOST: '',
       PORT: '3001'
     }
   })
@@ -46,6 +48,7 @@ test('app composition retains original route order and methods', () => {
     ['/api/auth/forgot-password', 'post'],
     ['/api/auth/reset-password/session', 'post'],
     ['/api/auth/reset-password', 'post'],
+    ['/api/auth/logout', 'post'],
     ['/api/me', 'get'],
     ['/api/admin/membership-plans', 'get'],
     ['/api/admin/members/:id', 'patch'],
@@ -56,6 +59,7 @@ test('app composition retains original route order and methods', () => {
     ['/api/admin/settings', 'get'],
     ['/api/admin/settings', 'patch'],
     ['/api/profile', 'patch'],
+    ['/api/profile/email-change', 'post'],
     ['/api/profile/change-password', 'post'],
     ['/api/attendance', 'get'],
     ['/api/attendance/check-in', 'post'],
@@ -69,6 +73,7 @@ test('app composition retains original route order and methods', () => {
 test('app factory preserves startup workflow, port and final error handler', () => {
   const result = inspectApp()
   assert.equal(result.port, 3001)
+  assert.equal(result.host, '127.0.0.1')
   assert.equal(result.hasSeedWorkflow, true)
   assert.equal(result.lastMiddleware, 'httpErrorHandler')
 })

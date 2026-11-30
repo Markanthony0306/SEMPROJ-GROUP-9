@@ -47,13 +47,26 @@ try {
   assert.ok(!login.includes('member123'))
   console.log('PASS: Login renders without development credentials.')
 
+  const { chartOptions } = await vite.ssrLoadModule('/src/components/admin/analytics/useAnalyticsChart.js')
+  assert.equal(chartOptions({}).animation.duration, 350)
+  globalThis.window.matchMedia = () => ({ matches: true })
+  assert.equal(chartOptions({}).animation, false)
+  globalThis.window.matchMedia = () => ({ matches: false })
+  console.log('PASS: Analytics uses the original timing and respects reduced motion.')
+
   const DataTable = await load('components/DataTable')
   const rows = Array.from({ length: 12 }, (_, index) =>
     React.createElement('tr', { key: index }, React.createElement('td', null, 'Member ' + (index + 1)))
   )
   const table = render(DataTable, { headings: ['Name'], children: rows })
-  assert.match(table, /Member 12/)
-  assert.doesNotMatch(table, /table-pagination|Page 1 of/)
+  assert.match(table, /Member 10/)
+  assert.doesNotMatch(table, /Member 11|Member 12/)
+  assert.match(table, /Page 1 of 2/)
+  const { DashboardDataContext } = await vite.ssrLoadModule('/src/components/DashboardDataContext.js')
+  const partialTable = render(() => React.createElement(DashboardDataContext.Provider,
+    { value: { ready: false, loading: false } },
+    React.createElement(DataTable, { headings: ['Name'], children: rows })))
+  assert.match(partialTable, /Page 1 of 2/, 'Independently loaded rows must keep their pagination')
 
   const CreatedMemberCredentials = await load('components/CreatedMemberCredentials')
   const credentials = render(CreatedMemberCredentials, {
@@ -65,17 +78,25 @@ try {
   console.log('PASS: Member credentials render for the administrator.')
 
   for (const [path, role, heading] of [
-    ['pages/AdminStaffPage', 'admin', 'Gym activity'],
+    ['pages/AdminStaffPage', 'admin', 'Membership Growth'],
     ['pages/UserPage', 'member', 'Your activity']
   ]) {
     const Component = await load(path)
     const html = render(Component, { user: { role, name: 'Test Member' } }, role)
-    assert.ok(html.includes(heading))
-    assert.ok(html.includes('7 days') && html.includes('6 months'))
-    assert.ok(html.includes('aria-pressed='))
-    assert.ok(html.includes('activity-plot'))
-    if (role === 'admin') assert.ok(!html.includes('<span>Memberships</span>'))
-    console.log(`PASS: ${role} dashboard renders its interactive chart and controls.`)
+    // Authenticated pages have a static loading state and the dashboard owns its card states.
+    assert.doesNotMatch(html, /dashboard-placeholders|heart-rate-loader/)
+    if (role === 'admin') {
+      assert.ok(html.includes(heading) && html.includes('Explore Reports') && html.includes('Add Member'))
+      assert.ok(!html.includes('Retry analytics'))
+      assert.ok(!html.includes('<span>Memberships</span>'))
+    } else {
+      const chart = render(await load('components/ActivityChart'), {}, role)
+      assert.ok(chart.includes(heading))
+      assert.ok(chart.includes('7 days') && chart.includes('6 months'))
+      assert.ok(chart.includes('aria-pressed='))
+      assert.ok(chart.includes('activity-plot'))
+    }
+    console.log(`PASS: ${role} renders its dashboard and controls.`)
   }
   const AdminReports = await load('components/AdminReports')
   const member = {
@@ -162,7 +183,7 @@ try {
     })
     assert.ok(dialog.includes('role="dialog"') && dialog.includes('aria-modal="true"'))
     assert.ok(dialog.includes('pattern="CLEAR"') && dialog.includes('name="confirmation"'))
-    assert.ok(dialog.includes('records hidden by search'))
+    assert.ok(dialog.includes('other pages or hidden by search'))
     if (category === 'renewals') assert.ok(dialog.includes('Only renewal payments are included.'))
     if (category === 'maintenance')
       assert.ok(dialog.includes('Equipment and its current condition stay unchanged.'))
@@ -184,6 +205,11 @@ try {
   )
 
   const AdminNotifications = await load('components/AdminNotifications')
+  const pendingNotifications = render(AdminNotifications, { state: { notifications: [], ready: false } })
+  assert.doesNotMatch(pendingNotifications, /No membership reminders|No equipment reminders/)
+  const failedNotifications = render(AdminNotifications, { state: { notifications: [], issue: 'Fixture notifications unavailable.' } })
+  assert.match(failedNotifications, /Fixture notifications unavailable/)
+  assert.doesNotMatch(failedNotifications, /No membership reminders|No equipment reminders/)
   const notificationState = {
     canDismiss: true,
     notifications: [

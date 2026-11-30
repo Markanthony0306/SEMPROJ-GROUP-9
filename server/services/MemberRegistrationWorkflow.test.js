@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {
   MemberRegistrationWorkflow
 } from './MemberRegistrationWorkflow.js'
+import { FACE_API_MODEL, isCurrentFaceTemplate } from './faceTemplate.js'
 
 const ACTOR_ID = 'admin-id'
 const AUTH_ID = 'created-auth-id'
@@ -246,4 +247,12 @@ test('passes completed identity enrollment into persistence layer', async () => 
   const enrollment = { idType: 'passport', embedding: Array(128).fill(0) }
   await workflow.execute({ actorId: ACTOR_ID, prepared: { ...prepared, enrollment } })
   assert.deepEqual(calls.registered[0].enrollment, enrollment)
+})
+
+test('a face-api enrollment stores the model fingerprint in server-controlled Auth metadata', async () => {
+  const { workflow, calls } = makeWorkflow()
+  const enrollment = { idType: 'passport', embedding: Array(128).fill(.1), model: FACE_API_MODEL }
+  await workflow.execute({ actorId: ACTOR_ID, prepared: { ...prepared, enrollment } })
+  assert.equal(isCurrentFaceTemplate(calls.created[0].app_metadata, enrollment.embedding), true)
+  assert.equal(calls.created[0].user_metadata.name, prepared.input.name)
 })

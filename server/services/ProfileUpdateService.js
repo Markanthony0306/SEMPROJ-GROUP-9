@@ -15,13 +15,13 @@ export class ProfileUpdateService {
   validateRequest(body) {
     if (body?.password) {
       throw new ProfileUpdateError(
-        'Use the Change Password form to updateyour password.',
+        'Use the Change Password form to update your password.',
         400
       )
     }
   }
 
-  prepare(account, accounts, body) {
+  prepare(account, body) {
     if (!account) {
       throw new ProfileUpdateError(
         'Account not found.',
@@ -29,9 +29,18 @@ export class ProfileUpdateService {
       )
     }
 
+    if (body?.email !== undefined &&
+        String(body.email).trim().toLowerCase() !== account.email.trim().toLowerCase()) {
+      throw new ProfileUpdateError('Use Change email to verify a new login email.', 400)
+    }
+
     const input = this.validAccountInput({
       ...account,
-      ...(body || {})
+      name: body?.name === undefined ? account.name : body.name,
+      phone: body?.phone === undefined ? account.phone : body.phone,
+      firstName: body?.firstName,
+      lastName: body?.lastName,
+      surname: body?.surname
     })
 
     if (input.error) {
@@ -39,45 +48,19 @@ export class ProfileUpdateService {
     }
 
     const previousName = account.name
-    const previousEmail = account.email.trim().toLowerCase()
-
     const nameChanged = input.name !== previousName
-    const emailChanged = input.email !== previousEmail
-
-    const duplicate = accounts.some(
-      (item) =>
-        item.id !== account.id &&
-        String(item.email).toLowerCase() === input.email
-    )
-
-    if (duplicate) {
-      throw new ProfileUpdateError(
-        'An account with this email already exists.',
-        409
-      )
-    }
 
     return {
       input,
       previousName,
-      previousEmail,
-      nameChanged,
-      emailChanged,
-      needsAuthUpdate: nameChanged || emailChanged
+      needsAuthUpdate: nameChanged
     }
   }
 
-  buildAuthUpdates(input, emailChanged) {
-    const updates = {
+  buildAuthUpdates(input) {
+    return {
       user_metadata: { name: input.name }
     }
-
-    if (emailChanged) {
-      updates.email = input.email
-      updates.email_confirm = true
-    }
-
-    return updates
   }
 
   applyUpdatedProfile(account, profile) {

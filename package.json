@@ -26,16 +26,22 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.7",
     "express": "^5.2.1",
+    "face-api.js": "0.22.2",
     "jsonwebtoken": "^9.0.3",
     "nodemailer": "^10.0.15",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "sharp": "0.35.5"
+  },
+  "overrides": {
+    "@tensorflow/tfjs-core": {
+      "node-fetch": "2.7.0"
+    }
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
     "prettier": "^3.3.3",
     "vite": "^7.0.0"
   }
-  
 }

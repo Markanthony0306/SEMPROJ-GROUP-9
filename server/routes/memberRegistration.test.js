@@ -266,7 +266,7 @@ async function postRegistration(app, overrides = {}) {
           recordPayment: false,
           enrollmentProof: issueEnrollmentTicket('member_enrollment', {
             actorId: ACTOR_ID, name: 'Mia Cruz', email: 'mia@example.test',
-            idType: 'philid', embedding: FACE_TEMPLATE
+            idType: 'philid', embedding: FACE_TEMPLATE, model: 'face-api.js-0.22.2'
           }),
           ...overrides
         })

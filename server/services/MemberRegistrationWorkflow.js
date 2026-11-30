@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { composeMemberName } from '../../shared/memberName.js'
+import { FACE_API_MODEL, faceTemplateMetadata } from './faceTemplate.js'
 
 
 const CONFIRMED_SQL_REJECTIONS = new Set([
@@ -126,7 +127,8 @@ export class MemberRegistrationWorkflow {
         email: registrationInput.email,
         password: temporaryPassword,
         email_confirm: true,
-        user_metadata: { name: registrationInput.name }
+        user_metadata: { name: registrationInput.name },
+        ...(enrollment?.model === FACE_API_MODEL ? { app_metadata: faceTemplateMetadata(enrollment.embedding) } : {})
       })
 
       if (error || !data?.user?.id) {

@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
+import { apiResponse } from '../utils/api'
 
 const AuthContext = createContext(null)
 const SESSION_KEY = 'fitpulse-session'
@@ -15,25 +16,76 @@ function readSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession)
-  const login = useCallback((nextSession) => {
+  const [signOutPending, setSignOutPending] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
+  const signOutInFlight = useRef(false)
+  const clearSignOutError = useCallback(() => setSignOutError(''), [])
+  const token = session?.token
+  const activeToken = useRef(token)
+  const login = useCallback((nextSession, previousToken) => {
+    if (previousToken && activeToken.current !== previousToken) return
     localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+    activeToken.current = nextSession?.token
     setSession(nextSession)
-  }, [])
-  const logout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY)
-    setSession(null)
-  }, [])
+    clearSignOutError()
+  }, [clearSignOutError])
+  const clearSession = useCallback((expiredToken) => {
+    if (readSession()?.token === expiredToken) localStorage.removeItem(SESSION_KEY)
+    if (activeToken.current === expiredToken) {
+      activeToken.current = undefined
+      setSession(null)
+      clearSignOutError()
+    }
+  }, [clearSignOutError])
+  const signOut = useCallback(async () => {
+    if (signOutInFlight.current) return false
+    if (!token) {
+      clearSession(token)
+      return true
+    }
+    signOutInFlight.current = true
+    setSignOutPending(true)
+    clearSignOutError()
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 8000)
+    try {
+      await apiResponse('/auth/logout', {
+        method: 'POST',
+        token,
+        signal: controller.signal
+      })
+    } catch (error) {
+      if (error.status !== 401) {
+        setSignOutError('FitPulse could not end your session. Try signing out again.')
+        return false
+      }
+    } finally {
+      clearTimeout(timeout)
+      signOutInFlight.current = false
+      setSignOutPending(false)
+    }
+    if (activeToken.current && activeToken.current !== token) {
+      setSignOutError('Your session changed. Try signing out again.')
+      return false
+    }
+    clearSession(token)
+    return true
+  }, [clearSession, clearSignOutError, token])
   const value = useMemo(
     () => ({
       session,
       user: session?.user || session,
       role: session?.role || session?.user?.role,
-      token: session?.token,
+      token,
       memberLoginComplete: session?.user?.termsVersion === MEMBER_TERMS_VERSION,
       login,
-      logout
+      clearSession,
+      signOut,
+      signOutPending,
+      signOutError,
+      clearSignOutError
     }),
-    [session, login, logout]
+    [session, token, login, clearSession, signOut, signOutPending, signOutError, clearSignOutError]
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

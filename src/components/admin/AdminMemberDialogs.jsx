@@ -61,14 +61,9 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
             </dl>
           </section>
           <div className="ma">
-            {mobile && (
-              <button className="btn ghost" type="button" onClick={() => setModal({ kind: 'edit', member: modal.member })}>
-                Edit member
-              </button>
-            )}
-            {mobile && currentUser?.role === 'admin' && (
-              <button className="btn danger" type="button" onClick={() => setModal({ kind: 'delete-account', member: modal.member })}>
-                Delete account
+            {currentUser?.role === 'admin' && (
+              <button className="btn ghost" type="button" onClick={() => setModal({ kind: 'reenroll', member: modal.member })}>
+                Re-enroll face
               </button>
             )}
             <button
@@ -79,8 +74,23 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
               Renew membership
             </button>
           </div>
-          <section className="member-profile-section" aria-label="Renewal history">
-            <h3>Renewal history</h3>
+          {mobile && (
+            <details className="dashboard-disclosure">
+              <summary>Account actions</summary>
+              <div className="ma">
+                <button className="btn ghost" type="button" onClick={() => setModal({ kind: 'edit', member: modal.member })}>
+                  Edit member
+                </button>
+                {currentUser?.role === 'admin' && (
+                  <button className="btn danger" type="button" onClick={() => setModal({ kind: 'delete-account', member: modal.member })}>
+                    Delete account
+                  </button>
+                )}
+              </div>
+            </details>
+          )}
+          <details className="dashboard-disclosure">
+            <summary>Renewal history</summary>
             <DataTable
               headings={['Plan', 'Amount', 'Method', 'Date']}
               caption="Member renewal history"
@@ -97,7 +107,7 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
                   </tr>
                 ))}
             </DataTable>
-          </section>
+          </details>
         </Modal>
       )}
       {modal?.kind === 'edit' && (
@@ -128,7 +138,7 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
         </Modal>
       )}
       {modal?.kind === 'credentials' && (
-        <Modal title={mobile ? 'Successful creation of a new member' : 'Member sign-in details'} onClose={() => setModal(null)}>
+        <Modal title="Member sign-in details" onClose={() => setModal(null)}>
           <CreatedMemberCredentials
             member={modal.member}
             temporaryPassword={modal.temporaryPassword}

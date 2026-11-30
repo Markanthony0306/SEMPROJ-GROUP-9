@@ -16,10 +16,22 @@ import unicodedata
 try:
     import cv2
     import numpy as np
-    import pytesseract
 except ImportError:
-    print(json.dumps({"error": "Biometric dependencies are missing. Install opencv-contrib-python, numpy and pytesseract."}))
+    print(json.dumps({"error": "Document dependencies are missing. Install opencv-contrib-python and numpy."}))
     sys.exit(0)
+
+try:
+    import pytesseract  # Optional compatibility for the retired local OCR tasks.
+except ImportError:
+    pytesseract = None
+
+
+class LegacyOcrUnavailable(RuntimeError):
+    pass
+
+
+TesseractNotFoundError = pytesseract.TesseractNotFoundError if pytesseract else LegacyOcrUnavailable
+TesseractError = pytesseract.TesseractError if pytesseract else LegacyOcrUnavailable
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -31,6 +43,8 @@ def configure_tesseract():
     Python package installation/version checks can succeed while the Node
     worker cannot run OCR. An explicit environment override always wins.
     """
+    if pytesseract is None:
+        return None
     explicit = os.getenv("FITPULSE_TESSERACT_EXE", "").strip().strip('"')
     if explicit:
         pytesseract.pytesseract.tesseract_cmd = explicit
@@ -326,7 +340,12 @@ def document_guidance(req):
     if card.size == 0:
         return {"ok": True, "code": "NO_DOCUMENT", "message": "Show the ID inside the frame; no document is detected.", "ready": False}
     enlarged = cv2.resize(card, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-    text = pytesseract.image_to_string(enlarged, config="--psm 11")
+    if req.get("geometryOnly"):
+        _, encoded = cv2.imencode(".jpg", enlarged, [cv2.IMWRITE_JPEG_QUALITY, 87])
+        return {"ok": True, "code": "OCR_REQUIRED", "ready": False, "ocrImage": "data:image/jpeg;base64," + base64.b64encode(encoded).decode("ascii")}
+    text = req.get("recognizedText")
+    if text is None:
+        text = pytesseract.image_to_string(enlarged, config="--psm 11")
     normalized = normalize_phrase(text)
     if req.get("side") == "back":
         readable_chars = len(re.sub(r"[^A-Z0-9]", "", normalized))
@@ -465,7 +484,8 @@ def verify_id(req, detector, recognizer):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     zoom = max(1.0, min(2.0, 1600.0 / max(gray.shape)))
     gray = cv2.resize(gray, None, fx=zoom, fy=zoom)
-    normalized = read_id_text(gray)
+    supplied_text = req.get("recognizedText")
+    normalized = normalize_phrase(supplied_text) if supplied_text is not None else read_id_text(gray)
     kind = req.get("idType")
     terms = TYPE_TERMS.get(kind)
     if not terms:
@@ -488,12 +508,15 @@ def verify_id(req, detector, recognizer):
         last_name = name_tokens[-1]
     # Check the leading given name and every last-name token, tolerating OCR
     # line breaks, one-character errors, and omitted additional given names.
-    if not ocr_matches_member_name(first_name, last_name, normalized) and kind == "philid":
+    if supplied_text is None and not ocr_matches_member_name(first_name, last_name, normalized) and kind == "philid":
         # The PhilID's decorative background can hide its surname in whole-card
         # OCR. Use its printed value rows as a supplemental local OCR source.
         normalized = " ".join((normalized, read_philid_name_text(gray)))
     if not ocr_matches_member_name(first_name, last_name, normalized):
         return fail("ID_DETAILS_MISMATCH", "Make sure ID details matches with the entered details")
+    if detector is None:
+        _, encoded = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 87])
+        return {"ok": True, "idType": kind, "portraitImage": "data:image/jpeg;base64," + base64.b64encode(encoded).decode("ascii")}
     embedding, _ = descriptor(img, detector, recognizer, "id")
     return {"ok": True, "embedding": embedding, "idType": kind}
 
@@ -526,7 +549,13 @@ def main():
     try:
         req = json.loads(sys.stdin.read())
         task = req.get("task")
-        if task == "id-guidance":
+        if task == "render-id":
+            front, _ = read_pdf_document(req.get("document"))
+            _, encoded = cv2.imencode(".jpg", front, [cv2.IMWRITE_JPEG_QUALITY, 87])
+            result = {"ok": True, "image": "data:image/jpeg;base64," + base64.b64encode(encoded).decode("ascii")}
+        elif task == "id-api-check":
+            result = verify_id(req, None, None)
+        elif task == "id-guidance":
             result = document_guidance(req)
         elif task == "face-guidance":
             result = face_guidance(req, make_detector())
@@ -539,11 +568,11 @@ def main():
         else:
             result = fail("INVALID_TASK", "Unsupported verification operation.")
         print(json.dumps(result, allow_nan=False))
-    except pytesseract.TesseractNotFoundError:
+    except TesseractNotFoundError:
         # This can happen when Tesseract works in an interactive terminal but
         # the Express backend was launched without FITPULSE_TESSERACT_EXE.
         print(json.dumps(fail("VERIFICATION_UNAVAILABLE", "Tesseract OCR was not found by the FitPulse backend. Set FITPULSE_TESSERACT_EXE to the installed tesseract.exe path and restart the server.")))
-    except pytesseract.TesseractError:
+    except TesseractError:
         # Do not echo stderr; some Tesseract errors include input locations.
         print(json.dumps(fail("VERIFICATION_UNAVAILABLE", "Tesseract could not read the ID. Verify the OCR installation and English language data, then try again.")))
     except (ValueError, RuntimeError, cv2.error) as exc:

@@ -1,6 +1,7 @@
 import { useId } from 'react'
 
 export default function ChartCard({ title, subtitle, loading, error, empty, onRetry, children }) {
+  // The chart title identifies the region when its Retry action is announced.
   const titleId = useId()
   return (
     <article
@@ -22,7 +23,7 @@ export default function ChartCard({ title, subtitle, loading, error, empty, onRe
           <p>{error}</p>
           {onRetry && (
             <button className="btn ghost" type="button" onClick={onRetry}>
-              Retry analytics
+              Retry
             </button>
           )}
         </div>

@@ -9,20 +9,17 @@ export class ChangePasswordWorkflow {
     this.createAuthClient = createAuthClient
   }
 
-  async execute({ actorId, body }) {
+  async execute({ actorId, actorRole, body }) {
     // Validate before making database calls, just like the existing route.
     const { currentPassword, password } = this.service.validate(body)
 
-    const database = await this.repository.loadAccounts()
-    const account = database.accounts.find((item) => item.id === actorId)
-    if (!account) {
+    const { data: profile, error: profileError } =
+      await this.repository.findLinkedProfile(actorId)
+
+    if (!profileError && !profile) {
       throw new ChangePasswordError('Account not found.', 404)
     }
-
-    const { data: profile, error: profileError } =
-      await this.repository.findLinkedProfile(account.id)
-
-    if (profileError || !profile?.auth_user_id || !profile.email) {
+    if (profileError || !profile.auth_user_id || !profile.email || !Number.isSafeInteger(profile.auth_version)) {
       console.error(
         'Password change: linked profile lookup failed:',
         profileError?.message || 'Missing linked Auth user or email.'
@@ -56,10 +53,25 @@ export class ChangePasswordWorkflow {
       )
     }
 
-    // Preserve the existing order: update Auth, then update the profile state.
-    this.service.markPasswordChanged(account)
-    await this.repository.save(database)
+    const signInMessage = 'Your password was updated. Sign in again to continue.'
+    try {
+      const { data: completed, error } = await this.repository.completePasswordChange(
+        actorId, profile.auth_user_id, profile.auth_version
+      )
+      if (error) throw error
+      if (!completed) throw new ChangePasswordError(signInMessage, 409)
 
-    return account
+      const account = await this.repository.loadAccount(actorId)
+      if (account?.status !== 'active' || account.role !== actorRole ||
+          account.authUserId !== authUser.id || account.mustChangePassword ||
+          account.authVersion !== completed.auth_version) {
+        throw new ChangePasswordError(signInMessage, 409)
+      }
+      return account
+    } catch (error) {
+      if (error instanceof ChangePasswordError) throw error
+      console.error('Password change: unable to finish the account update:', error.code || error.name)
+      throw new ChangePasswordError(signInMessage, 503)
+    }
   }
 }

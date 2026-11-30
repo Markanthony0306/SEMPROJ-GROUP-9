@@ -1,0 +1,350 @@
+[
+  {
+    "path": "docs/SESSION_DATABASE_SETUP.md",
+    "state": "missing"
+  },
+  {
+    "path": "docs/superpowers/plans/2026-11-27-dashboard-polish.md",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_analysis.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_ast.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_chunk_01.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_detect.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_extract.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_labels.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_learning.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_python",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_root",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_semantic.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_semantic_new.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.graphify_uncached.txt",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/.vocab.txt",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/GRAPH_REPORT.md",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/cache/last_query_stamp",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/cache/stat-index.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/cost.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/graph.html",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/graph.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/manifest.json",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/memory/query_20261127_072508_0144ed6d_fix_the_database_error__read_fitpulse_session_acco.md",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/memory/query_20261127_101044_d5e3900e_fix_this_error__login_request_failed__500.md",
+    "state": "missing"
+  },
+  {
+    "path": "graphify-out/reflections/LESSONS.md",
+    "state": "missing"
+  },
+  {
+    "path": "index.html",
+    "state": "different"
+  },
+  {
+    "path": "scripts/test-dashboard-polish.mjs",
+    "state": "missing"
+  },
+  {
+    "path": "scripts/test-interaction-ux.mjs",
+    "state": "different"
+  },
+  {
+    "path": "scripts/test-ui-render.mjs",
+    "state": "different"
+  },
+  {
+    "path": "server/bootstrap/checkSessionDatabase.js",
+    "state": "missing"
+  },
+  {
+    "path": "server/bootstrap/registerApiRoutes.js",
+    "state": "different"
+  },
+  {
+    "path": "server/graphify-out/cache/ast/v0.9.91-s16-g0fcafffe3c00/08b03cdf00139cbaad7af46db83d4b6725282df72f09e30bd4f042b2a705ce54.json",
+    "state": "missing"
+  },
+  {
+    "path": "server/graphify-out/cache/ast/v0.9.91-s16-g0fcafffe3c00/75c5e66656299b2b218c151fa79528b795514d77cf86b4384afd7a6ad96aed5d.json",
+    "state": "missing"
+  },
+  {
+    "path": "server/graphify-out/cache/semantic/pa567fc138e3a/0616468358d69f3da464634aec7dd52a21bd6f81632977b29b3ed7f1401104b2.json",
+    "state": "missing"
+  },
+  {
+    "path": "server/graphify-out/cache/semantic/pa567fc138e3a/9b16092e3ba7cdb3f2350619d0a7dbc5fce76532e5d04df68ba96b67b7187ebe.json",
+    "state": "missing"
+  },
+  {
+    "path": "server/graphify-out/cache/stat-index.json",
+    "state": "missing"
+  },
+  {
+    "path": "server/middleware/sessionAuth.js",
+    "state": "different"
+  },
+  {
+    "path": "server/repositories/AnalyticsRepository.js",
+    "state": "different"
+  },
+  {
+    "path": "server/routes/analytics.js",
+    "state": "different"
+  },
+  {
+    "path": "server/routes/motivation.js",
+    "state": "missing"
+  },
+  {
+    "path": "server/routes/scanner.js",
+    "state": "different"
+  },
+  {
+    "path": "server/server.js",
+    "state": "different"
+  },
+  {
+    "path": "server/services/AnalyticsService.js",
+    "state": "different"
+  },
+  {
+    "path": "server/services/AttendanceService.js",
+    "state": "different"
+  },
+  {
+    "path": "server/services/AttendanceWorkflow.js",
+    "state": "different"
+  },
+  {
+    "path": "server/services/DashboardService.js",
+    "state": "missing"
+  },
+  {
+    "path": "server/services/DashboardService.test.js",
+    "state": "missing"
+  },
+  {
+    "path": "server/services/motivation.js",
+    "state": "missing"
+  },
+  {
+    "path": "src/App.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/assets/motivation-garden.gif",
+    "state": "missing"
+  },
+  {
+    "path": "src/assets/pixelify-sans-LICENSE.txt",
+    "state": "missing"
+  },
+  {
+    "path": "src/assets/pixelify-sans.woff2",
+    "state": "missing"
+  },
+  {
+    "path": "src/assets/timeline-mailbox.svg",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/AdminReports.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/DashboardShell.css",
+    "state": "different"
+  },
+  {
+    "path": "src/components/DashboardShell.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/DoodleBackground.css",
+    "state": "different"
+  },
+  {
+    "path": "src/components/DoodleBackground.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/HoverTooltip.jsx",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/MemberTerms.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/VerificationFlow.css",
+    "state": "different"
+  },
+  {
+    "path": "src/components/admin/AdminDashboardSection.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/admin/AdminStaffDialogs.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/admin/analytics/AdminAnalytics.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/admin/analytics/ChartCard.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/admin/analytics/useAnalyticsChart.js",
+    "state": "different"
+  },
+  {
+    "path": "src/components/admin/dashboard/AdminDashboard.jsx",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/admin/dashboard/DashboardCharts.jsx",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/admin/dashboard/dashboard.css",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/admin/dashboard/motivation.js",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/admin/dashboard/useDashboardData.js",
+    "state": "missing"
+  },
+  {
+    "path": "src/components/gorilla/GorillaAssistant.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/mobile/BottomNav.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/mobile/CreateMemberSheet.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/components/mobile/MobileLayout.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/pages/AdminStaffPage.css",
+    "state": "different"
+  },
+  {
+    "path": "src/pages/AdminStaffPage.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/pages/Login.css",
+    "state": "different"
+  },
+  {
+    "path": "src/pages/Login.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/pages/UserPage.jsx",
+    "state": "different"
+  },
+  {
+    "path": "src/styles/experience.css",
+    "state": "different"
+  },
+  {
+    "path": "src/utils/activityChart.js",
+    "state": "different"
+  },
+  {
+    "path": "src/utils/chartLoader.js",
+    "state": "missing"
+  },
+  {
+    "path": "src/utils/displayDate.js",
+    "state": "different"
+  },
+  {
+    "path": "supabase/README.md",
+    "state": "different"
+  },
+  {
+    "path": "supabase/checks/session_revocation.sql",
+    "state": "missing"
+  },
+  {
+    "path": "supabase/migrations/20261127140000_qr_scan_rejections.sql",
+    "state": "missing"
+  }
+]

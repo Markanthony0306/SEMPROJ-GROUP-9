@@ -22,8 +22,7 @@ export function createFitPulseApp({ supabaseClient = supabase } = {}) {
 
   const dependencies = createDependencies({
     supabase: supabaseClient,
-    jwtSecret: config.jwtSecret,
-    isProduction: config.isProduction
+    jwtSecret: config.jwtSecret
   })
   registerApiRoutes(app, dependencies, config)
   app.use(httpErrorHandler)
@@ -49,7 +48,7 @@ export function createFitPulseApp({ supabaseClient = supabase } = {}) {
   }
 
   return {
-    app, port: config.port, accountSeedWorkflow: dependencies.accountSeedWorkflow, startReminders,
+    app, port: config.port, host: config.host, accountSeedWorkflow: dependencies.accountSeedWorkflow, startReminders,
     startRockyAlerts: () => startRockyMembershipAlerts({
       loadDatabase: dependencies.loadDatabase, emitEvent: dependencies.events.emitEvent
     })

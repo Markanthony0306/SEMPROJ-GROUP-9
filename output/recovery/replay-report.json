@@ -1,0 +1,291 @@
+{
+  "applied": 233,
+  "files": [
+    "docs/FEATURES.md",
+    "docs/INTERACTION_PRINCIPLES.md",
+    "docs/SUPABASE.md",
+    "hardware/esp32-cam/README.md",
+    "scripts/smoke-server.mjs",
+    "scripts/test-interaction-ux.mjs",
+    "scripts/test-ui-render.mjs",
+    "server/bootstrap/createDependencies.js",
+    "server/bootstrap/createFitPulseApp.js",
+    "server/bootstrap/createFitPulseApp.test.js",
+    "server/bootstrap/registerApiRoutes.js",
+    "server/config/runtimeConfig.js",
+    "server/lib/authClient.js",
+    "server/middleware/sessionAuth.js",
+    "server/middleware/sessionAuth.test.js",
+    "server/repositories/AttendanceRepository.js",
+    "server/repositories/ChangePasswordRepository.js",
+    "server/repositories/PasswordRecoveryRepository.js",
+    "server/repositories/ProfileUpdateRepository.js",
+    "server/routes/changePasswordRoutes.js",
+    "server/routes/currentUserRoutes.js",
+    "server/routes/events.js",
+    "server/routes/events.test.js",
+    "server/routes/identityVerification.js",
+    "server/routes/identityVerification.test.js",
+    "server/routes/passwordRecoveryRoutes.js",
+    "server/routes/profileUpdateRoutes.js",
+    "server/routes/profileUpdateRoutes.test.js",
+    "server/routes/scanner.js",
+    "server/server.js",
+    "server/services/AccountSeedWorkflow.js",
+    "server/services/AccountSeedWorkflow.test.js",
+    "server/services/AttendanceService.js",
+    "server/services/AttendanceService.test.js",
+    "server/services/AttendanceWorkflow.js",
+    "server/services/ChangePasswordService.js",
+    "server/services/ChangePasswordWorkflow.js",
+    "server/services/ChangePasswordWorkflow.test.js",
+    "server/services/PasswordRecoveryService.js",
+    "server/services/PasswordRecoveryWorkflow.js",
+    "server/services/PasswordRecoveryWorkflow.test.js",
+    "server/services/ProfileUpdateService.js",
+    "server/services/ProfileUpdateWorkflow.js",
+    "server/services/fitPulseEvents.js",
+    "server/services/requestedChanges.test.js",
+    "src/App.jsx",
+    "src/auth/AuthContext.jsx",
+    "src/components/ActivityChart.css",
+    "src/components/AdminNotifications.jsx",
+    "src/components/AdminReports.jsx",
+    "src/components/DashboardShell.css",
+    "src/components/DashboardShell.jsx",
+    "src/components/DataTable.jsx",
+    "src/components/Dialog.jsx",
+    "src/components/DoodleBackground.css",
+    "src/components/DoodleBackground.jsx",
+    "src/components/FacialLoginChallenge.jsx",
+    "src/components/HeartRateLoader.css",
+    "src/components/MemberQr.jsx",
+    "src/components/PasswordChangeForm.jsx",
+    "src/components/ProfileEmailChange.jsx",
+    "src/components/RecordDeleteControls.jsx",
+    "src/components/RecordPagination.jsx",
+    "src/components/VerificationFlow.css",
+    "src/components/admin/AdminAttendanceSection.jsx",
+    "src/components/admin/AdminDashboardSection.jsx",
+    "src/components/admin/AdminDialogParts.jsx",
+    "src/components/admin/AdminEquipmentSection.jsx",
+    "src/components/admin/AdminMemberDialogs.jsx",
+    "src/components/admin/AdminMembersSection.jsx",
+    "src/components/admin/AdminPaymentsSection.jsx",
+    "src/components/admin/AdminSettingsSection.jsx",
+    "src/components/admin/analytics/AdminAnalytics.jsx",
+    "src/components/admin/analytics/analytics.css",
+    "src/components/admin/analytics/useAnalyticsChart.js",
+    "src/components/gorilla/GorillaAssistant.jsx",
+    "src/components/gorilla/gorilla.css",
+    "src/components/mobile/ActivityRow.jsx",
+    "src/components/mobile/BottomNav.jsx",
+    "src/components/mobile/CreateMemberSheet.jsx",
+    "src/components/mobile/MobileLayout.jsx",
+    "src/components/mobile/MobileScreens.jsx",
+    "src/components/mobile/mobile.css",
+    "src/pages/AdminStaffPage.css",
+    "src/pages/AdminStaffPage.jsx",
+    "src/pages/ChangePasswordPage.jsx",
+    "src/pages/Login.css",
+    "src/pages/Login.jsx",
+    "src/pages/ResetPassword.jsx",
+    "src/pages/UserPage.css",
+    "src/pages/UserPage.jsx",
+    "src/styles/dashboard-features.css",
+    "src/styles/experience.css",
+    "src/utils/displayDate.js",
+    "src/utils/memberQr.js",
+    "src/utils/reports.js",
+    "supabase/README.md",
+    "supabase/migrations/033_revoke_fitpulse_sessions.sql",
+    "supabase/migrations/034_single_use_member_qr.sql",
+    "supabase/migrations/20261127130000_auth_recovery.sql"
+  ],
+  "failures": [
+    {
+      "index": 12,
+      "timestamp": "2026-11-26T16:26:54.789Z",
+      "paths": [
+        "src/components/DashboardShell.css"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\src\\components\\DashboardShell.css:\n.dashboard-content.is-ready > :not(.modal) {\n"
+    },
+    {
+      "index": 15,
+      "timestamp": "2026-11-26T16:28:42.156Z",
+      "paths": [
+        "src/components/DashboardShell.css"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\src\\components\\DashboardShell.css:\n.fitpulse-transition-view {\n  view-transition-name: fitpulse-dashboard;\n}\n"
+    },
+    {
+      "index": 13,
+      "timestamp": "2026-11-26T16:27:37.703Z",
+      "paths": [
+        "src/components/mobile/mobile.css"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\src\\components\\mobile\\mobile.css:\n    animation: fitpulse-sheet-in 240ms ease-out both;\n  }\n  dialog.fitpulse-bottom-sheet > .experience-dialog::before {\n    content: '';\n    position: absolute;\n    top: 8px;\n    left: 50%;\n    width: 38px;\n    height: 4px;\n    translate: -50% 0;\n"
+    },
+    {
+      "index": 30,
+      "timestamp": "2026-11-26T17:23:46.166Z",
+      "paths": [
+        "src/components/mobile/mobile.css"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\src\\components\\mobile\\mobile.css:\n    background: var(--card);\n    color: var(--text);\n    box-shadow: var(--out);\n    animation: fitpulse-sheet-in 240ms ease-out both;\n"
+    },
+    {
+      "index": 40,
+      "timestamp": "2026-11-26T17:57:04.160Z",
+      "paths": [
+        "src/components/mobile/mobile.css"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\src\\components\\mobile\\mobile.css:\n  .app.fitpulse-mobile > .fitpulse-mobile-header {\n    min-height: 0;\n    position: relative;\n    top: auto;\n    display: flex;\n    justify-content: space-between;\n    margin-left: max(var(--edge), var(--safe-left));\n    margin-right: max(var(--edge), var(--safe-right));\n    padding: 9px 0;\n    padding-top: calc(9px + var(--safe-top));\n    border-bottom: 1px solid var(--line);\n    z-index: 1;\n  }\n\n  .fitpulse-mobile-header .brand {\n    gap: 5px;\n  }\n"
+    },
+    {
+      "index": 46,
+      "timestamp": "2026-11-26T17:59:06.214Z",
+      "paths": [
+        "server/routes/profileUpdateRoutes.test.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\routes\\profileUpdateRoutes.test.js:\n  assert.equal(service.prepare(account, [], { name: 'New name', phone: '09123456789' }).input.name, 'New name')\n"
+    },
+    {
+      "index": 47,
+      "timestamp": "2026-11-26T17:59:26.900Z",
+      "paths": [
+        "server/routes/profileUpdateRoutes.test.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\routes\\profileUpdateRoutes.test.js:\n  assert.equal(service.prepare(account, [], { name: 'New name', phone: '09123456789' }).input.name, 'New name')\n"
+    },
+    {
+      "index": 49,
+      "timestamp": "2026-11-26T17:59:51.735Z",
+      "paths": [
+        "server/routes/profileUpdateRoutes.test.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\routes\\profileUpdateRoutes.test.js:\n  assert.equal(service.prepare(account, [], { name: 'New name', phone: '09123456789' }).input.name, 'New name')\n"
+    },
+    {
+      "index": 50,
+      "timestamp": "2026-11-26T18:00:19.699Z",
+      "paths": [
+        "server/bootstrap/registerApiRoutes.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\bootstrap\\registerApiRoutes.js:\nimport { demoAccountRoutes } from '../routes/demo-accounts.js'\n"
+    },
+    {
+      "index": 44,
+      "timestamp": "2026-11-26T17:58:38.241Z",
+      "paths": [
+        "server/services/ProfileUpdateService.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateService.js:\n    const input = this.validAccountInput({\n      ...account,\n      ...(body || {})\n    })\n\n    if (input.error) {\n      throw new ProfileUpdateError(input.error, 400)\n    }\n\n    const previousName = account.name\n    const previousEmail = account.email.trim().toLowerCase()\n    const nameChanged = input.name !== previousName\n    const emailChanged = input.email !== previousEmail\n\n    const duplicate = accounts.some(\n      (item) =>\n        item.id !== account.id &&\n        String(item.email).toLowerCase() === input.email\n    )\n\n    if (duplicate) {\n      throw new ProfileUpdateError(\n        'An account with this email already exists.',\n        409\n      )\n    }\n\n    return {\n      input,\n      previousName,\n      previousEmail,\n      nameChanged,\n      emailChanged,\n      needsAuthUpdate: nameChanged || emailChanged\n    }\n  }\n\n  buildAuthUpdates(input, emailChanged) {\n    const updates = {\n      user_metadata: { name: input.name }\n    }\n\n    if (emailChanged) {\n      updates.email = input.email\n      updates.email_confirm = true\n    }\n\n    return updates\n"
+    },
+    {
+      "index": 46,
+      "timestamp": "2026-11-26T17:59:06.214Z",
+      "paths": [
+        "server/services/ProfileUpdateService.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateService.js:\n    const input = this.validAccountInput({\n      ...account,\n      ...(body || {})\n    })\n\n    if (input.error) {\n      throw new ProfileUpdateError(input.error, 400)\n    }\n\n    const previousName = account.name\n    const previousEmail = account.email.trim().toLowerCase()\n    const nameChanged = input.name !== previousName\n    const emailChanged = input.email !== previousEmail\n\n    const duplicate = accounts.some(\n      (item) =>\n        item.id !== account.id &&\n        String(item.email).toLowerCase() === input.email\n    )\n\n    if (duplicate) {\n      throw new ProfileUpdateError(\n        'An account with this email already exists.',\n        409\n      )\n    }\n\n    return {\n      input,\n      previousName,\n      previousEmail,\n      nameChanged,\n      emailChanged,\n      needsAuthUpdate: nameChanged || emailChanged\n    }\n  }\n\n  buildAuthUpdates(input, emailChanged) {\n    const updates = {\n      user_metadata: { name: input.name }\n    }\n\n    if (emailChanged) {\n      updates.email = input.email\n      updates.email_confirm = true\n    }\n\n    return updates\n"
+    },
+    {
+      "index": 47,
+      "timestamp": "2026-11-26T17:59:26.900Z",
+      "paths": [
+        "server/services/ProfileUpdateService.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateService.js:\n    const previousEmail = account.email.trim().toLowerCase()\n    const nameChanged = input.name !== previousName\n    const emailChanged = input.email !== previousEmail\n\n    const duplicate = accounts.some(\n      (item) =>\n        item.id !== account.id &&\n        String(item.email).toLowerCase() === input.email\n    )\n\n    if (duplicate) {\n      throw new ProfileUpdateError(\n        'An account with this email already exists.',\n        409\n      )\n    }\n"
+    },
+    {
+      "index": 49,
+      "timestamp": "2026-11-26T17:59:51.735Z",
+      "paths": [
+        "server/services/ProfileUpdateService.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateService.js:\n  prepare(account, accounts, body) {\n"
+    },
+    {
+      "index": 72,
+      "timestamp": "2026-11-26T18:05:33.521Z",
+      "paths": [
+        "server/services/ProfileUpdateService.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateService.js:\n      ...account,\n      name: body?.name ?? account.name,\n      phone: body?.phone ?? account.phone\n"
+    },
+    {
+      "index": 82,
+      "timestamp": "2026-11-26T18:08:14.004Z",
+      "paths": [
+        "server/services/ProfileUpdateService.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateService.js:\n      name: body?.name ?? account.name,\n      phone: body?.phone ?? account.phone,\n"
+    },
+    {
+      "index": 46,
+      "timestamp": "2026-11-26T17:59:06.214Z",
+      "paths": [
+        "server/repositories/ProfileUpdateRepository.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\repositories\\ProfileUpdateRepository.js:\n  async findDuplicateEmail(email, accountId) {\n    return this.supabase\n      .from('users')\n      .select('id')\n      .eq('email', email)\n      .neq('id', accountId)\n      .maybeSingle()\n  }\n\n"
+    },
+    {
+      "index": 47,
+      "timestamp": "2026-11-26T17:59:26.900Z",
+      "paths": [
+        "server/repositories/ProfileUpdateRepository.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\repositories\\ProfileUpdateRepository.js:\n  async findDuplicateEmail(email, accountId) {\n    return this.supabase\n      .from('users')\n      .select('id')\n      .eq('email', email)\n      .neq('id', accountId)\n      .maybeSingle()\n  }\n\n"
+    },
+    {
+      "index": 49,
+      "timestamp": "2026-11-26T17:59:51.735Z",
+      "paths": [
+        "server/repositories/ProfileUpdateRepository.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\repositories\\ProfileUpdateRepository.js:\n  async findDuplicateEmail(email, accountId) {\n    return this.supabase\n      .from('users')\n      .select('id')\n      .eq('email', email)\n      .neq('id', accountId)\n      .maybeSingle()\n  }\n\n"
+    },
+    {
+      "index": 46,
+      "timestamp": "2026-11-26T17:59:06.214Z",
+      "paths": [
+        "server/services/ProfileUpdateWorkflow.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateWorkflow.js:\n    // STEP 3: Validate inputs and duplicate emails.\n    const prepared = this.service.prepare(\n      account,\n      database.accounts,\n      body\n    )\n\n    const {\n      input,\n      previousName,\n      previousEmail,\n      emailChanged,\n      needsAuthUpdate\n    } = prepared\n\n    const { data: existingProfile, error: lookupError } =\n      await this.repository.findDuplicateEmail(\n        input.email,\n        account.id\n      )\n\n    if (lookupError) {\n      throw new ProfileUpdateError(\n        'Unable to verify the email address.',\n        503\n      )\n    }\n\n    if (existingProfile) {\n      throw new ProfileUpdateError(\n        'An account with this email already exists.',\n        409\n      )\n    }\n"
+    },
+    {
+      "index": 47,
+      "timestamp": "2026-11-26T17:59:26.900Z",
+      "paths": [
+        "server/services/ProfileUpdateWorkflow.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateWorkflow.js:\n    // STEP 3: Validate inputs and duplicate emails.\n    const prepared = this.service.prepare(\n      account,\n      database.accounts,\n      body\n"
+    },
+    {
+      "index": 49,
+      "timestamp": "2026-11-26T17:59:51.735Z",
+      "paths": [
+        "server/services/ProfileUpdateWorkflow.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\services\\ProfileUpdateWorkflow.js:\n    // STEP 3: Validate inputs and duplicate emails.\n    const prepared = this.service.prepare(\n      account,\n      database.accounts,\n      body\n"
+    },
+    {
+      "index": 50,
+      "timestamp": "2026-11-26T18:00:19.699Z",
+      "paths": [
+        "server/lib/authClient.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\lib\\authClient.js:\n    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },\n"
+    },
+    {
+      "index": 50,
+      "timestamp": "2026-11-26T18:00:19.699Z",
+      "paths": [
+        "server/routes/profileUpdateRoutes.js"
+      ],
+      "message": "Failed to find expected lines in C:\\Users\\geeze\\Downloads\\LANDING-PAGE\\output\\recovery\\reconstructed-v3\\server\\routes\\profileUpdateRoutes.js:\nimport { ProfileUpdateWorkflow } from '../services/ProfileUpdateWorkflow.js'\n\nexport function registerProfileUpdateRoutes(app, { authenticate, validAccountInput, supabase, loadDatabase, publicAccount }) {\n"
+    }
+  ]
+}

@@ -78,6 +78,8 @@ export function issueEnrollmentTicket(purpose, claims) {
 }
 export function readEnrollmentTicket(ticket, purpose) {
   const value = typeof ticket === 'string' ? enrollmentTickets.get(ticket) : null
+  if (value?.pending)
+    throw new BiometricError('This verification is already being saved. Wait for confirmation.', 'VERIFICATION_BUSY', 409)
   if (!value || value.purpose !== purpose || value.expiresAt <= Date.now()) {
     enrollmentTickets.delete(ticket)
     throw new BiometricError('This verification expired or is invalid. Start the identity check again.', 'INVALID_VERIFICATION', 403)
@@ -88,6 +90,27 @@ export function consumeEnrollmentTicket(ticket, purpose) {
   const claims = readEnrollmentTicket(ticket, purpose)
   enrollmentTickets.delete(ticket)
   return claims
+}
+
+export function reserveEnrollmentTicket(ticket, purpose) {
+  const claims = readEnrollmentTicket(ticket, purpose)
+  const record = enrollmentTickets.get(ticket)
+  record.pending = true
+  let closed = false
+  return {
+    claims,
+    finish() {
+      if (closed) return
+      closed = true
+      // The request was admitted while valid; do not fail after a confirmed write just because time passed.
+      if (enrollmentTickets.get(ticket) === record) enrollmentTickets.delete(ticket)
+    },
+    release() {
+      if (closed) return
+      closed = true
+      if (enrollmentTickets.get(ticket) === record) record.pending = false
+    }
+  }
 }
 
 const spentFaceChallenges = new Map()

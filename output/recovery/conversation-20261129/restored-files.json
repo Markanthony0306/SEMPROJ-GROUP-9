@@ -1,0 +1,422 @@
+[
+  {
+    "path": "docs/SESSION_DATABASE_SETUP.md",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "016e8dc4a8f9b66fd94d6796155c7912d4ad74f6c22dfcaf8bdbc77e1762b2c9",
+    "final_sha256": "016e8dc4a8f9b66fd94d6796155c7912d4ad74f6c22dfcaf8bdbc77e1762b2c9"
+  },
+  {
+    "path": "docs/superpowers/plans/2026-11-27-dashboard-polish.md",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "5a72b33c092291f81d9c325d748bed0156abe224f1850a690f480ace8604f376",
+    "final_sha256": "a7a6ca9a30c74b0f0bbafe3c51cb552f774c2e939222f5a34927f860c2aa07c5"
+  },
+  {
+    "path": "index.html",
+    "commit": "becc36b3",
+    "previous_sha256": "33a3a6d0cb179fa98e6bded626fd27c67714608aa5854c93c8fd1bd2d9ce0fbf",
+    "recovered_sha256": "061e942c02ce6e7ba27f126cb9218d75badf931d4835830a2902c6ba98e56572",
+    "final_sha256": "061e942c02ce6e7ba27f126cb9218d75badf931d4835830a2902c6ba98e56572"
+  },
+  {
+    "path": "scripts/test-dashboard-polish.mjs",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "a63146be18f6b2912fc1585212c5494cccd1a5f8c54377da73ae5ad3ef05f57c",
+    "final_sha256": "a63146be18f6b2912fc1585212c5494cccd1a5f8c54377da73ae5ad3ef05f57c"
+  },
+  {
+    "path": "scripts/test-interaction-ux.mjs",
+    "commit": "becc36b3",
+    "previous_sha256": "382ebef298ae399d47eca3cf23f0a01e4b0f01851b3f5da5775b313526017977",
+    "recovered_sha256": "722ebabe0d8148a6db7fbd374cce3e0334b7b1c96c0ae0fabd602b67b8785e3f",
+    "final_sha256": "4c3aa1cb0c5a67ead5c5b8bfba8b6195a741853dba5afa66cb0399a3ce28bdd7"
+  },
+  {
+    "path": "scripts/test-ui-render.mjs",
+    "commit": "becc36b3",
+    "previous_sha256": "13c5555107489516f92255f3ccd65013ea6778bf176ac08c839d41ed80719620",
+    "recovered_sha256": "b81e8e43a9e13acbc7fb9770ca322e9b01747d6301c49d63f8455f17d4cb8eb6",
+    "final_sha256": "807a24bc4db5d56ac46855a0d109079efb6be8e76e40998af9823aca5b852225"
+  },
+  {
+    "path": "server/bootstrap/checkSessionDatabase.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "3fac5c0bcc08a8b409b66ea324e6101c9d85bf3b1e99e598794d95c151f652f0",
+    "final_sha256": "3fac5c0bcc08a8b409b66ea324e6101c9d85bf3b1e99e598794d95c151f652f0"
+  },
+  {
+    "path": "server/bootstrap/registerApiRoutes.js",
+    "commit": "becc36b3",
+    "previous_sha256": "900f046db5382ac2c3ea6eb6457449e25bd5d17bd16843e374d38d77bd5871a9",
+    "recovered_sha256": "c8ecc40efd2ac1e9dbeeb7537017b96a1cca8c847cc574f835b7f2a418392c50",
+    "final_sha256": "c8ecc40efd2ac1e9dbeeb7537017b96a1cca8c847cc574f835b7f2a418392c50"
+  },
+  {
+    "path": "server/middleware/sessionAuth.js",
+    "commit": "becc36b3",
+    "previous_sha256": "67ce620cb7edc84f22d594b26f50c29328a6a6ae4e61ae8245832e88d981114a",
+    "recovered_sha256": "065a49d4cb29449ce296ba5d48d17e0e1a98c14f7888d6010172254612454f51",
+    "final_sha256": "065a49d4cb29449ce296ba5d48d17e0e1a98c14f7888d6010172254612454f51"
+  },
+  {
+    "path": "server/repositories/AnalyticsRepository.js",
+    "commit": "becc36b3",
+    "previous_sha256": "e42b3d62c164ac46a051ed6687855267af22b9f9dc1740df0763f3fab1e85012",
+    "recovered_sha256": "d24140776c8b9ccc806733f968257f8707d71e97d5b7a4409968b4afed4a6701",
+    "final_sha256": "d24140776c8b9ccc806733f968257f8707d71e97d5b7a4409968b4afed4a6701"
+  },
+  {
+    "path": "server/routes/analytics.js",
+    "commit": "becc36b3",
+    "previous_sha256": "a8eb71ba647936f792bad691c8e89aaa80e5887c743c4596a1f55bb6b510e34e",
+    "recovered_sha256": "8113ac69bb038c1dda0a2a3cb7354ee53f61f1f8cdb4db29254cfb18e5921394",
+    "final_sha256": "8113ac69bb038c1dda0a2a3cb7354ee53f61f1f8cdb4db29254cfb18e5921394"
+  },
+  {
+    "path": "server/routes/motivation.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "8ddbfbf82130528a7bc96f03b31607f25ff7d3363a405b35eccabc1f3f7bc8c6",
+    "final_sha256": "8ddbfbf82130528a7bc96f03b31607f25ff7d3363a405b35eccabc1f3f7bc8c6"
+  },
+  {
+    "path": "server/routes/scanner.js",
+    "commit": "becc36b3",
+    "previous_sha256": "a6f6afc2da84c625343a03c12c804212379768c8adf279bd151257311cce8fc4",
+    "recovered_sha256": "155bcfb882ea3a9bc00eaaeff7f1ea6ac30a87659bc4f58da27f871ebf3e2f85",
+    "final_sha256": "155bcfb882ea3a9bc00eaaeff7f1ea6ac30a87659bc4f58da27f871ebf3e2f85"
+  },
+  {
+    "path": "server/server.js",
+    "commit": "becc36b3",
+    "previous_sha256": "83557fd1533945d94f1fe4487750a4d2871d24b66c9738bf67f53f67fa5d868a",
+    "recovered_sha256": "02f8349fbe24d48a7317f8855f6c39b3a8ad9ae1ccd5f4b5b55a554207dad900",
+    "final_sha256": "02f8349fbe24d48a7317f8855f6c39b3a8ad9ae1ccd5f4b5b55a554207dad900"
+  },
+  {
+    "path": "server/services/AnalyticsService.js",
+    "commit": "becc36b3",
+    "previous_sha256": "a3c38111cd98254a5ef8340f5d0f241ab63f08572a1c69b5b9d4f146324e4b17",
+    "recovered_sha256": "854cf39fe8b1a816fcff5f9ffae4c71d6c30f7e10182878cd0cda447e1b19c5e",
+    "final_sha256": "854cf39fe8b1a816fcff5f9ffae4c71d6c30f7e10182878cd0cda447e1b19c5e"
+  },
+  {
+    "path": "server/services/AttendanceService.js",
+    "commit": "becc36b3",
+    "previous_sha256": "1cf19bce758f0d30e10f19d2d848be295738ff5f3a88fefcf6e842608b7754c0",
+    "recovered_sha256": "009322d501bd45df95d70f0a38094730f44c772547a3a5b2fac5d7496809f513",
+    "final_sha256": "009322d501bd45df95d70f0a38094730f44c772547a3a5b2fac5d7496809f513"
+  },
+  {
+    "path": "server/services/AttendanceWorkflow.js",
+    "commit": "becc36b3",
+    "previous_sha256": "39fbf5514c2802263398afdef3f332321f92fa1d6aa0d5d919f7dadc120de4ce",
+    "recovered_sha256": "3604705964fbf48298d3bbddb16ca48bfe86b602f70a715cfdfc36a5bf692b6a",
+    "final_sha256": "3604705964fbf48298d3bbddb16ca48bfe86b602f70a715cfdfc36a5bf692b6a"
+  },
+  {
+    "path": "server/services/DashboardService.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "990a1b1ae300a396b40558d04eea5109002a66d0f7f3e54bca284b6fc1fddac9",
+    "final_sha256": "990a1b1ae300a396b40558d04eea5109002a66d0f7f3e54bca284b6fc1fddac9"
+  },
+  {
+    "path": "server/services/DashboardService.test.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "6bbf458b7a0d4549ad3c1a8f8b135aeba023312512ee572a07ffbf32f0413156",
+    "final_sha256": "6bbf458b7a0d4549ad3c1a8f8b135aeba023312512ee572a07ffbf32f0413156"
+  },
+  {
+    "path": "server/services/motivation.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "69a1de168a6a1b933db7d4b2f5c2561b59b14024cf9f160ffec4472aef92766a",
+    "final_sha256": "69a1de168a6a1b933db7d4b2f5c2561b59b14024cf9f160ffec4472aef92766a"
+  },
+  {
+    "path": "src/App.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "02c8bba8150b31799a50c42f191954bfdaf68c5e1edd4b3da421d68cf9f40b45",
+    "recovered_sha256": "051fec6bf9890ce703b95727afb0dd2d513e2e9ba1ffdb7ddf5fd890b3ec3af3",
+    "final_sha256": "051fec6bf9890ce703b95727afb0dd2d513e2e9ba1ffdb7ddf5fd890b3ec3af3"
+  },
+  {
+    "path": "src/assets/motivation-garden.gif",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "0ce9c053ebeceeb8f8bc8cce9aecf954dfb51c4ff0dc3b82d2233fc9de1fe6a8",
+    "final_sha256": "0ce9c053ebeceeb8f8bc8cce9aecf954dfb51c4ff0dc3b82d2233fc9de1fe6a8"
+  },
+  {
+    "path": "src/assets/pixelify-sans-LICENSE.txt",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "921ba087e40693958a9b2519d489b8872a894a6f5b1a9bfae37639146c1effe9",
+    "final_sha256": "921ba087e40693958a9b2519d489b8872a894a6f5b1a9bfae37639146c1effe9"
+  },
+  {
+    "path": "src/assets/pixelify-sans.woff2",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "4a5633a0c9c1b73abd133a56d3716c2d8df2ed03cb987346f72194aeb224f382",
+    "final_sha256": "4a5633a0c9c1b73abd133a56d3716c2d8df2ed03cb987346f72194aeb224f382"
+  },
+  {
+    "path": "src/assets/timeline-mailbox.svg",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "d9b9a60159fe322fb58f808069e19d2b00e5ea3b525754ce59cdfa11b515e8fe",
+    "final_sha256": "d9b9a60159fe322fb58f808069e19d2b00e5ea3b525754ce59cdfa11b515e8fe"
+  },
+  {
+    "path": "src/components/AdminReports.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "2c57ee54792934231f09ca781bc859e95b570d7f815cf6be16c8110951df4bfe",
+    "recovered_sha256": "93879c5defffae426d36e10c814814a0503b1bed7c920e0ff61781128de5a039",
+    "final_sha256": "0c7a0b5f96bb336b06816bad8921e8fec285a105ef6c61d6bb314d901a9e2f7e"
+  },
+  {
+    "path": "src/components/DashboardShell.css",
+    "commit": "becc36b3",
+    "previous_sha256": "ab8c27389a3819a8fb28bd2d4979cd5e66411f20111334c58636c33016f47a4f",
+    "recovered_sha256": "44c23c78be2c3df8632c653bb13ba891bc9234a509b84da304b1df938006fde9",
+    "final_sha256": "44c23c78be2c3df8632c653bb13ba891bc9234a509b84da304b1df938006fde9"
+  },
+  {
+    "path": "src/components/DashboardShell.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "941e2adeef64aaf22fd4908b4d078ec280a124a1bb880e6555ec79deeb30f800",
+    "recovered_sha256": "5499606cf2ee4ee63d8f6bc2243cfaaa3c6650834140ef09b60313e66f270d73",
+    "final_sha256": "5358f3d99d6116d744f5140c3da28452a2cbec2dbfc1ed84bd3dcc62ecca4f89"
+  },
+  {
+    "path": "src/components/DoodleBackground.css",
+    "commit": "becc36b3",
+    "previous_sha256": "56349aa674b469f930149b342b39ce29e0265266cda637c8d2881417c8819a26",
+    "recovered_sha256": "22725d06eaf3e079339afac18131d19639eecc12a3a358937a56934b66d7263c",
+    "final_sha256": "22725d06eaf3e079339afac18131d19639eecc12a3a358937a56934b66d7263c"
+  },
+  {
+    "path": "src/components/DoodleBackground.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "d46ad93baadff2e7f6b59ed04aef9186df4565666f1528194e21ca3e7cf3b1da",
+    "recovered_sha256": "b2bed2ea9e98dbcb34db8398994f72650d42c032e1d605a036a9f608b5c3fcce",
+    "final_sha256": "b2bed2ea9e98dbcb34db8398994f72650d42c032e1d605a036a9f608b5c3fcce"
+  },
+  {
+    "path": "src/components/HoverTooltip.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "133cb4aa9e393c21fafa9ed218440a42aa9b84a2164f78bfe49dd22550b43b92",
+    "final_sha256": "133cb4aa9e393c21fafa9ed218440a42aa9b84a2164f78bfe49dd22550b43b92"
+  },
+  {
+    "path": "src/components/MemberTerms.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "cd2b74149d7234df872b011d09579ee7b0c1bac6172f3d46c440b653e07d9555",
+    "recovered_sha256": "a4da041fada798cbb761c578efd75a11ff70be02cdf23e3ac708ff02f0d6f88e",
+    "final_sha256": "a4da041fada798cbb761c578efd75a11ff70be02cdf23e3ac708ff02f0d6f88e"
+  },
+  {
+    "path": "src/components/VerificationFlow.css",
+    "commit": "becc36b3",
+    "previous_sha256": "c3e0989de4bb50ca4ef0908c691f09c53fec670814d6811e05d6c4765a027ea0",
+    "recovered_sha256": "ca95576bdf5a6070cf3671e1c24abedc04d25374995045d9367708460c937ee1",
+    "final_sha256": "124b028ac1b7733144ef9e17ccc163d93e1dda48980e0a97865b82bc8976888a"
+  },
+  {
+    "path": "src/components/admin/AdminDashboardSection.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "ffd513b9323d4a736c5f395cc7440ebaf2ee210976ce989d2b688c415b5d061d",
+    "recovered_sha256": "2a6ae4105db4a7f1a521419037bc5e6307e6a8d9bd7665e39772450cbb18fa04",
+    "final_sha256": "2a6ae4105db4a7f1a521419037bc5e6307e6a8d9bd7665e39772450cbb18fa04"
+  },
+  {
+    "path": "src/components/admin/AdminStaffDialogs.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "6171a2d98fc936df63d769157ee0e021f82d3ad68e4a14e34782048e4baf06ec",
+    "recovered_sha256": "c471d10ba30b2d30ec3b70375810710398e73ba03f083b531474c429f70ec405",
+    "final_sha256": "c471d10ba30b2d30ec3b70375810710398e73ba03f083b531474c429f70ec405"
+  },
+  {
+    "path": "src/components/admin/analytics/AdminAnalytics.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "4142d0f4b830809dadd6fc43afe3c8ce0fcdc737ea7b417a32f599a58bce9aa7",
+    "recovered_sha256": "547ce4d82d8a7d1cba13f10c0b9aeae92361b4f3e34c1801e2d44fa8365f0203",
+    "final_sha256": "547ce4d82d8a7d1cba13f10c0b9aeae92361b4f3e34c1801e2d44fa8365f0203"
+  },
+  {
+    "path": "src/components/admin/analytics/ChartCard.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "1bf82e738b0d04fd4ed16e92e53cb17e52813ce23693fbdf2b63a5c66f63af26",
+    "recovered_sha256": "4092130a8f459db5cf34e574638cef6803ea4a0f7bf89976f9dfc782beb94cd2",
+    "final_sha256": "4092130a8f459db5cf34e574638cef6803ea4a0f7bf89976f9dfc782beb94cd2"
+  },
+  {
+    "path": "src/components/admin/analytics/useAnalyticsChart.js",
+    "commit": "becc36b3",
+    "previous_sha256": "1e7633c992416e18069618f58d2622cfdb7dc4c299edbd46b7f8b6320274a3d6",
+    "recovered_sha256": "229e6f0e6c6aa894b039bc0e1595cb9112c5dcd896aadeccc3fd3dcd0fdf6046",
+    "final_sha256": "229e6f0e6c6aa894b039bc0e1595cb9112c5dcd896aadeccc3fd3dcd0fdf6046"
+  },
+  {
+    "path": "src/components/admin/dashboard/AdminDashboard.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "efe8222dcd1a4a360af52f7a1fb6996f5c9b410741171df800feb9398dc647bb",
+    "final_sha256": "efe8222dcd1a4a360af52f7a1fb6996f5c9b410741171df800feb9398dc647bb"
+  },
+  {
+    "path": "src/components/admin/dashboard/DashboardCharts.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "4b21d1cf0f4af084c93ff56002f26d9d2ce8e62a744c2f6b2efb2c286935cb91",
+    "final_sha256": "f8ee2883f4b9263f3d71648cf1cb5d9609a5b36340bdbd81e60daab6e9031e40"
+  },
+  {
+    "path": "src/components/admin/dashboard/dashboard.css",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "08d673c70e2424706d5d5579b44aab736157f747801d7321e4c5d031755bd9c5",
+    "final_sha256": "ac36832b46e765be26b8e55ad1ea6fc7f1a80ce6d3f2d529e769b8c1a1990b52"
+  },
+  {
+    "path": "src/components/admin/dashboard/motivation.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "1d0e40a3ae44ed290f677920678265962d1ba45f409677002d61b1e7bf32c205",
+    "final_sha256": "1d0e40a3ae44ed290f677920678265962d1ba45f409677002d61b1e7bf32c205"
+  },
+  {
+    "path": "src/components/admin/dashboard/useDashboardData.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "6004fd49286b8b8c124cd821cea6f80af42fa241452f62c435d355e9403f5282",
+    "final_sha256": "6004fd49286b8b8c124cd821cea6f80af42fa241452f62c435d355e9403f5282"
+  },
+  {
+    "path": "src/components/gorilla/GorillaAssistant.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "9ec065449f38471be69e4734e411924c467f9fa5d580fbcd1a64c9186795bf64",
+    "recovered_sha256": "c6ca38f15e21fae5f866a3799d04786db7a9a87ce6734ba510140d7c7e457ac6",
+    "final_sha256": "c6ca38f15e21fae5f866a3799d04786db7a9a87ce6734ba510140d7c7e457ac6"
+  },
+  {
+    "path": "src/components/mobile/BottomNav.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "b484d6dc5f95814107b01b772b1867a2e4e0143e9c9b4c51b34bfb357715838b",
+    "recovered_sha256": "4cb0c3e16efd3a8b425f27e10fa6d2a164c167f332b9432cd8ccc5918089f309",
+    "final_sha256": "4cb0c3e16efd3a8b425f27e10fa6d2a164c167f332b9432cd8ccc5918089f309"
+  },
+  {
+    "path": "src/components/mobile/CreateMemberSheet.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "4682702399ae2d5fa5b349a02a779c086d43a21958e3791c37b846a2e1749ae2",
+    "recovered_sha256": "21fae1cb09b1e42a0b54b09553a36e49948629e5113e8985e3fdce497922ca0a",
+    "final_sha256": "21fae1cb09b1e42a0b54b09553a36e49948629e5113e8985e3fdce497922ca0a"
+  },
+  {
+    "path": "src/components/mobile/MobileLayout.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "0f19d137d96195dcd0dcb51eba8ef2628329b6748bd6a599029667082527bc69",
+    "recovered_sha256": "ba6714211690afcfa27c26ecf493027e053314d83259064bbc08992564944b36",
+    "final_sha256": "525e4f7b5824f040b4f6984bce58fd3362bdb9bb7bd90ab8602d64815d5001ac"
+  },
+  {
+    "path": "src/pages/AdminStaffPage.css",
+    "commit": "becc36b3",
+    "previous_sha256": "a7bf9264fa10c9b5991f11bc3be95649787d28e6d3eb93bb211243a2ebcfc07b",
+    "recovered_sha256": "369a059eefe09b9f99605816c2b08733c36fe938e417d5a79e1c37421d648d9f",
+    "final_sha256": "369a059eefe09b9f99605816c2b08733c36fe938e417d5a79e1c37421d648d9f"
+  },
+  {
+    "path": "src/pages/AdminStaffPage.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "909d4c04e1c898f203b98929aad4f81fb98078343ac962e76023b012fc16d288",
+    "recovered_sha256": "5ce984bba043e8dfe9945dd0a7f349362a22f7ea41ea44d5599154ae03323681",
+    "final_sha256": "99caa3a590b40c8f2dcc08f9750956aedefef13edfade2ef8f4c204b0ef4ad1d"
+  },
+  {
+    "path": "src/pages/Login.css",
+    "commit": "becc36b3",
+    "previous_sha256": "e92727367a62c45fa487a153d187f04b85b083a3f7c26bd64d4f35d11384237d",
+    "recovered_sha256": "5f1272e7235603f1c99ae7ea7f4249d7aaf2e8f1a48f519100f29da3fc4809be",
+    "final_sha256": "5f1272e7235603f1c99ae7ea7f4249d7aaf2e8f1a48f519100f29da3fc4809be"
+  },
+  {
+    "path": "src/pages/Login.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "0c23f3093048db37614516e4b140c78debfbe5b684827e7d61ebd51980b4acf1",
+    "recovered_sha256": "c2830bb54f3e1326f2d69018400673ff85e0c56379af4eac4d6badc9d6aada49",
+    "final_sha256": "c2830bb54f3e1326f2d69018400673ff85e0c56379af4eac4d6badc9d6aada49"
+  },
+  {
+    "path": "src/pages/UserPage.jsx",
+    "commit": "becc36b3",
+    "previous_sha256": "a60ff27e21994c4092df4f767f5d4716c27c7d74819385ee46d9305fbfb85da6",
+    "recovered_sha256": "9636a353c63378d037187aaf18da2e85d1f6f1aa7c917dec67b903b420fac0b0",
+    "final_sha256": "632ff67fa9615605feb597d62bf71e837bde12e382899f9565f9b50ef1f14ae3"
+  },
+  {
+    "path": "src/styles/experience.css",
+    "commit": "becc36b3",
+    "previous_sha256": "5c31b13bf8ad9156ae82d0748ab83a97be401f1edd90b7b741bd98f47c0e6738",
+    "recovered_sha256": "d8410584206fcfec165d3a7c4e4879f175e9ae58b2f43ee5ba929373ac412283",
+    "final_sha256": "7fc7ce3e8f47a9db847ff3275a9849b40f7034417f588a7f21764a4d609ef906"
+  },
+  {
+    "path": "src/utils/activityChart.js",
+    "commit": "becc36b3",
+    "previous_sha256": "a944e5642314767057cf046c97e953e0803d93ef75cdf2ba3e26b3aded2ffbaf",
+    "recovered_sha256": "246e137511cc5a9c97f2f2fccdcc22dbf3ca2b86ba80410a597f119dda8242b5",
+    "final_sha256": "246e137511cc5a9c97f2f2fccdcc22dbf3ca2b86ba80410a597f119dda8242b5"
+  },
+  {
+    "path": "src/utils/chartLoader.js",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "691ba2e3efb3616c76b99b1fafbd5300697fa80e2cb9ea7ca95ad97125a448ea",
+    "final_sha256": "691ba2e3efb3616c76b99b1fafbd5300697fa80e2cb9ea7ca95ad97125a448ea"
+  },
+  {
+    "path": "src/utils/displayDate.js",
+    "commit": "becc36b3",
+    "previous_sha256": "9857a736c6ddf81db4dd3c284266c2b4bf8f5ac1c1edecedada5c4d5aae3ff03",
+    "recovered_sha256": "ba1b9e621d07418f87a5df1a2f6287e2a4a5ce3878da84134f4edff66d6962d5",
+    "final_sha256": "ba1b9e621d07418f87a5df1a2f6287e2a4a5ce3878da84134f4edff66d6962d5"
+  },
+  {
+    "path": "supabase/README.md",
+    "commit": "becc36b3",
+    "previous_sha256": "0fc7541a4706059cbbc88f7e7f070e7fcb159eaa39007d923ca62df5c699a361",
+    "recovered_sha256": "de2c93c7977b5940600d559e5282c70d050ac4dd096ad579624a6cc7c407a614",
+    "final_sha256": "0f99b69a8be74431b4b278a3c6cb5f566ee4b2759fc69dbdd4c1f451836427c9"
+  },
+  {
+    "path": "supabase/checks/session_revocation.sql",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "b93499623f0e6c43e439b28807feb03342afd7e0a54b0681329def59321aaad4",
+    "final_sha256": "b93499623f0e6c43e439b28807feb03342afd7e0a54b0681329def59321aaad4"
+  },
+  {
+    "path": "supabase/migrations/20261127140000_qr_scan_rejections.sql",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "da58b6046bad2f946349b0c5f985759af90b8166a0e9c545a201e913eaf351ee",
+    "final_sha256": "da58b6046bad2f946349b0c5f985759af90b8166a0e9c545a201e913eaf351ee"
+  },
+  {
+    "path": "src/assets/motivation-garden-still.png",
+    "commit": "becc36b3",
+    "previous_sha256": null,
+    "recovered_sha256": "62f4e4e17692c112e5638352aaad74aa8c662724f2130c76e414ac69d1f25685",
+    "final_sha256": "62f4e4e17692c112e5638352aaad74aa8c662724f2130c76e414ac69d1f25685"
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {
+      "date": "2026-11-27T07:24:25.241353+00:00",
+      "input_tokens": null,
+      "output_tokens": null,
+      "files": 126,
+      "token_usage_status": "unavailable: collaboration tool exposes no usage"
+    }
+  ],
+  "total_input_tokens": null,
+  "total_output_tokens": null
+}

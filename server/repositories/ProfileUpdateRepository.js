@@ -1,21 +1,8 @@
 
 export class ProfileUpdateRepository {
-  constructor({ supabase, loadDatabase }) {
+  constructor({ supabase, loadAccount }) {
     this.supabase = supabase
-    this.loadDatabase = loadDatabase
-  }
-
-  async loadAccounts() {
-    return this.loadDatabase(['accounts'])
-  }
-
-  async findDuplicateEmail(email, accountId) {
-    return this.supabase
-      .from('users')
-      .select('id')
-      .eq('email', email)
-      .neq('id', accountId)
-      .maybeSingle()
+    this.loadAccount = loadAccount
   }
 
   async updateAuthUser(authUserId, updates) {
@@ -30,7 +17,6 @@ export class ProfileUpdateRepository {
       .from('users')
       .update({
         name: input.name,
-        email: input.email,
         phone_number: input.phone || null
       })
       .eq('id', accountId)

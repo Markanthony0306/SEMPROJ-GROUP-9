@@ -166,8 +166,8 @@ h2,
 }
 .theme-fab {
   position: fixed;
-  top: 18px;
-  right: 18px;
+  top: calc(18px + var(--safe-top));
+  right: calc(18px + var(--safe-right));
   z-index: 5;
   color: var(--orange);
   border-radius: 50%;
@@ -566,8 +566,8 @@ h2,
 }
 #toast {
   position: fixed;
-  bottom: 22px;
-  right: 22px;
+  bottom: calc(22px + var(--safe-bottom));
+  right: calc(22px + var(--safe-right));
   padding: 14px 22px;
   font-weight: 700;
   font-size: 14px;
@@ -848,7 +848,7 @@ h2,
   outline-offset: 3px;
 }
 #login #toast {
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 44px - var(--safe-left) - var(--safe-right));
   line-height: 1.5;
 }
 .sr-only {
@@ -945,7 +945,7 @@ h2,
   margin: 0;
 }
 html:has(#login) {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 @media (min-width: 901px) and (max-height: 750px) {
   #login {
@@ -964,7 +964,8 @@ html:has(#login) {
 }
 @media (max-width: 900px) {
   #login {
-    padding: 54px 16px 12px;
+    padding: calc(54px + var(--safe-top)) max(16px, var(--safe-right))
+      calc(12px + var(--safe-bottom)) max(16px, var(--safe-left));
     align-items: start;
   }
   #login .lwrap {

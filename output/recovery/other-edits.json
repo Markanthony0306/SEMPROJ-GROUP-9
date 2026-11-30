@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp": "2026-11-26T18:06:48.608Z",
+    "session": "rollout-2026-11-26T23-50-52-01a2188d-6ec9-7b81-88b8-160e7996c242.jsonl",
+    "callId": "call_f0e65534b2364509b0a2bebceb56b91a",
+    "command": "@'\nimport { readFileSync, writeFileSync } from 'node:fs'\nconst file = 'src/components/DashboardShell.jsx'\nconst source = readFileSync(file, 'utf8')\nconst start = source.indexOf('        <Dialog\\n', source.indexOf('  const confirmation'))\nconst end = source.indexOf('  )\\n  const profile', start)\nif (start < 0 || end < 0) throw new Error('Profile dialog block was not found.')\nconst body = source.slice(start, end).replace(/^ {4}(?= )/gm, '')\nwriteFileSync(file, source.slice(0, start) + body + source.slice(end))\n'@ | node --input-type=module"
+  },
+  {
+    "timestamp": "2026-11-26T18:06:56.787Z",
+    "session": "rollout-2026-11-26T23-50-52-01a2188d-6ec9-7b81-88b8-160e7996c242.jsonl",
+    "callId": "call_527a493547484f009159e10375907ee5",
+    "command": "@'\nimport { readFileSync, writeFileSync } from 'node:fs'\nconst file = 'src/components/DashboardShell.jsx'\nconst source = readFileSync(file, 'utf8')\nconst start = source.indexOf('        <Dialog', source.indexOf('  const confirmation'))\nconst end = source.lastIndexOf('  )', source.indexOf('  const profile =', start))\nif (start < 0 || end <= start) throw new Error('Profile dialog block was not found.')\nconst body = source.slice(start, end).replace(/^ {4}(?= )/gm, '')\nwriteFileSync(file, source.slice(0, start) + body + source.slice(end))\n'@ | node --input-type=module"
+  },
+  {
+    "timestamp": "2026-11-26T18:12:05.220Z",
+    "session": "rollout-2026-11-26T23-50-52-01a2188d-6ec9-7b81-88b8-160e7996c242.jsonl",
+    "callId": "call_9b0e97c13c634f6cacb533d613ad0543",
+    "command": "$env:PLAYWRIGHT_MODULE = 'file:///C:/Program%20Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright/index.mjs'\n$source = Get-Content scripts/test-interaction-ux.mjs -Raw\n$fixture = $source.Substring(0, $source.IndexOf('async function swipe')).Replace('../shared/', './shared/')\n($fixture + @'\n\ntry {\n  browser = await chromium.launch({ channel: 'msedge', headless: true })\n  const { context, page } = await fixture({ role: 'admin', width: 390, height: 667, reducedMotion: 'reduce' })\n  await page.locator('.analytics-canvas').waitFor()\n  console.log(await page.evaluate(() => Object.fromEntries([\n    '.fitpulse-mobile-scroll', '.fitpulse-mobile-content', 'h1', '.admin-analytics', '.analytics-stats', '.analytics-chart-controls', '.analytics-chart-card', '.analytics-chart-heading', '.analytics-canvas', '.fitpulse-bottom-nav'\n  ].map((selector) => {\n    const element = document.querySelector(selector)\n    const style = getComputedStyle(element)\n    const box = element.getBoundingClientRect()\n    return [selector, { top: box.top, bottom: box.bottom, height: box.height, scroll: element.scrollHeight, client: element.clientHeight, display: style.display, padding: style.padding, gap: style.gap }]\n  }))))\n  await context.close()\n} finally {\n  await browser?.close()\n  await new Promise((done) => server.httpServer.close(done))\n}\n'@) | node --input-type=module"
+  }
+]
