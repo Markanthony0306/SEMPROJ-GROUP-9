@@ -15,6 +15,18 @@
   --analytics-grid: rgba(146, 171, 187, 0.14);
 }
 
+[data-theme='dark'] .admin-analytics .clay {
+  box-shadow:
+    4px 5px 10px var(--admin-shadow, var(--sd)),
+    -2px -2px 6px var(--admin-highlight, var(--sl)),
+    inset 1px 1px 2px var(--admin-highlight, var(--il)),
+    inset -1px -1px 3px var(--admin-inset, var(--id));
+}
+
+[data-theme='dark'] .admin-analytics .analytics-chart-controls [aria-pressed='true'] {
+  outline-color: var(--admin-accent-ink, var(--orange));
+}
+
 .analytics-stats,
 .analytics-grid {
   display: grid;

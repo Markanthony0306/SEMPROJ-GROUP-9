@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { expiryEmail } from './emailTemplates.js'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 
 const DAY_MS = 86_400_000
 const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000
@@ -210,8 +210,8 @@ export function createMembershipReminderService({
     for (const to of ['admins', { userId: member.id }]) {
       const staff = to === 'admins'
       const event = type === 'upcoming'
-        ? gorillaEvents.expiring(staff ? member.name : null, days)
-        : gorillaEvents.expired(staff ? member.name : null)
+        ? pulsyEvents.expiring(staff ? member.name : null, days, member.membershipEnd)
+        : pulsyEvents.expired(staff ? member.name : null)
       const end = Date.parse(membershipEnd)
       const key = eventHash(`${member.subscriptionId}:${end}:${type}`)
       const eventId = staff

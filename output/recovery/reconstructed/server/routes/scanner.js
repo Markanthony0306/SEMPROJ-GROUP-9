@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import express from 'express'
 import QRCode from 'qrcode'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 
 import {
   AttendanceService,
@@ -39,8 +39,8 @@ export function scannerRoutes({ loadAccount, authenticate, requireRole, rateLimi
       loadAccount
     }),
     onRecorded(member) {
-      emitEvent?.({ to: 'admins' }, gorillaEvents.qrCheckIn(member.name))
-      emitEvent?.({ to: { userId: member.id } }, gorillaEvents.qrCheckIn())
+      emitEvent?.({ to: 'admins' }, pulsyEvents.qrCheckIn(member.name))
+      emitEvent?.({ to: { userId: member.id } }, pulsyEvents.qrCheckIn())
     }
   })
 

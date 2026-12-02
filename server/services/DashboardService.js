@@ -1,7 +1,9 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
 import { AnalyticsRepository, readPages } from '../repositories/AnalyticsRepository.js'
 import { manilaDateKey, midnight, successful, centavos } from './AnalyticsService.js'
 import { membershipAlertType } from './membershipReminders.js'
-import { gorillaTitles } from '../../shared/gorillaEvents.js'
+import { pulsyTitles } from '../../shared/pulsyEvents.js'
 
 const DAY = 86400000
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
@@ -71,9 +73,60 @@ export class DashboardService {
     return this.pendingMemberships
   }
 
+  async localData() {
+    const candidates = [
+      path.resolve(process.cwd(), 'server', 'data.json'),
+      path.resolve(process.cwd(), 'data.json')
+    ]
+    for (const file of candidates) {
+      try { return JSON.parse(await fs.readFile(file, 'utf8')) } catch {}
+    }
+    return null
+  }
+
+  localGrowth(raw, now) {
+    const [year, month] = manilaDateKey(now).split('-').map(Number)
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const first = new Date(Date.UTC(year, month - 6 + i, 1))
+      return { month: first.toISOString().slice(0, 7), label: first.toLocaleString('en', { month: 'short', timeZone: 'UTC' }), newMembers: 0, renewals: 0 }
+    })
+    const buckets = new Map(months.map((r) => [r.month, r]))
+    for (const m of raw.accounts || []) {
+      if (m.role === 'admin' || m.role === 'staff') continue
+      const key = (m.createdAt || m.created_at || '').slice(0, 7)
+      if (buckets.has(key)) buckets.get(key).newMembers++
+    }
+    const seen = new Set()
+    for (const p of [...(raw.payments || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+      const key = String(p.date || '').slice(0, 7)
+      if (!buckets.has(key)) continue
+      if (seen.has(p.memberId)) buckets.get(key).renewals++
+      else seen.add(p.memberId)
+    }
+    return months
+  }
+
+  localMonthlyPayments(raw, now) {
+    const month = manilaDateKey(now).slice(0, 7)
+    const totals = ['GCash', 'Cash'].map((label) => ({ label, count: 0, amount: 0 }))
+    for (const row of raw.payments || []) {
+      if (String(row.date || '').slice(0, 7) !== month) continue
+      const method = totals.find((t) => t.label.toLowerCase() === String(row.method || '').toLowerCase())
+      if (!method) continue
+      method.count++
+      method.amount += Number(row.amount) || 0
+    }
+    const sum = totals.reduce((n, r) => n + r.amount, 0)
+    return { totalAmount: sum, methods: totals.map((r) => ({ ...r, percent: sum ? (r.amount * 100) / sum : 0 })) }
+  }
+
   async growth() {
     const now = this.clock()
     const { members, subscriptions } = await this.memberships()
+    if (!members.length) {
+      const raw = await this.localData().catch(() => null)
+      if (raw) return this.localGrowth(raw, now)
+    }
     return growthSeries(members, subscriptions, now)
   }
 
@@ -84,6 +137,10 @@ export class DashboardService {
       this.repository.payments(start, now.toISOString()),
       this.repository.paymentMethods()
     ])
+    if (!payments.length) {
+      const raw = await this.localData().catch(() => null)
+      if (raw) return this.localMonthlyPayments(raw, now)
+    }
     return monthlyPayments(payments, methods)
   }
 
@@ -149,6 +206,36 @@ export class DashboardService {
       rejects('invalid')
     ])
     return { valid, expired, invalid }
+  }
+
+  async localTimeline(today, now) {
+    const candidates = [
+      path.resolve(process.cwd(), 'server', 'data.json'),
+      path.resolve(process.cwd(), 'data.json')
+    ]
+    let raw = null
+    for (const file of candidates) {
+      try { raw = JSON.parse(await fs.readFile(file, 'utf8')); break } catch {}
+    }
+    if (!raw || typeof raw !== 'object') return []
+    const events = []
+    const add = (kind, id, at, text) => {
+      if (!at || Date.parse(at) > +now) return
+      if (manilaDateKey(at) !== today) return
+      events.push({ id: `${kind}-${id}`, kind, at, text })
+    }
+    for (const member of raw.accounts || []) {
+      const created = member.createdAt || member.created_at
+      add('member', `local-${member.id}`, created, `${member.name} joined FitPulse.`)
+    }
+    for (const row of raw.attendance || []) {
+      const at = row.date || row.check_in_time
+      add('checkin', `local-${row.id}`, at, `${row.memberName || 'Member'} checked in.`)
+    }
+    for (const row of raw.payments || []) {
+      add('payment', `local-${row.id}`, row.date, `${row.memberName || 'Member'} paid ${pesos.format(row.amount || 0)}.`)
+    }
+    return events
   }
 
   async timeline() {
@@ -258,9 +345,9 @@ export class DashboardService {
           )
       },
       Equipment: async () => {
-        // Rocky records the condition at the time of the change, even if the item is later repaired.
+        // Pulsy records the condition at the time of the change, even if the item is later repaired.
         const rows = await this.period(
-          'rocky_notifications',
+          'pulsy_notifications',
           'sequence_id,event,created_at',
           'created_at',
           'sequence_id',
@@ -271,8 +358,8 @@ export class DashboardService {
         for (const row of rows) {
           const event = row.event
           if (
-            event?.title === gorillaTitles.equipmentBroken ||
-            (event?.title === gorillaTitles.equipmentUpdated && event.type === 'warning')
+            event?.title === pulsyTitles.equipmentBroken ||
+            (event?.title === pulsyTitles.equipmentUpdated && event.type === 'warning')
           )
             add('maintenance', row.sequence_id, row.created_at, event.message)
         }
@@ -293,6 +380,10 @@ export class DashboardService {
       }
     })
     if (warnings.length === labels.length) throw new Error('All timeline sources failed.')
+    if (!events.length) {
+      const local = await this.localTimeline(today, now).catch(() => [])
+      events.push(...local)
+    }
     return {
       events: events
         .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id))

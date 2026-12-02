@@ -10,7 +10,7 @@ import '../styles/dashboard-features.css'
 import './DashboardShell.css'
 import MobileLayout from './mobile/MobileLayout'
 import useIsMobile from './mobile/useIsMobile'
-import { useGorilla } from './gorilla/GorillaAssistant'
+import { usePulsy } from './pulsy/PulsyAssistant'
 import { useAuth } from '../auth/AuthContext'
 import { IconTooltips } from './HoverTooltip'
 
@@ -216,7 +216,7 @@ export default function DashboardShell({
   const { signOutPending, signOutError, clearSignOutError } = useAuth()
   const themeLabel = dark ? 'Use light theme' : 'Use dark theme'
   const isMobile = useIsMobile()
-  const registerNavigation = useGorilla()?.registerNavigation
+  const registerNavigation = usePulsy()?.registerNavigation
   const isAdmin = role === 'admin'
   const navigation = isAdmin ? ADMIN_NAVIGATION : MEMBER_NAVIGATION
   const mainRef = useRef(null)

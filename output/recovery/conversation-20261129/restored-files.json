@@ -301,7 +301,7 @@
     "final_sha256": "6004fd49286b8b8c124cd821cea6f80af42fa241452f62c435d355e9403f5282"
   },
   {
-    "path": "src/components/gorilla/GorillaAssistant.jsx",
+    "path": "src/components/pulsy/PulsyAssistant.jsx",
     "commit": "becc36b3",
     "previous_sha256": "9ec065449f38471be69e4734e411924c467f9fa5d580fbcd1a64c9186795bf64",
     "recovered_sha256": "c6ca38f15e21fae5f866a3799d04786db7a9a87ce6734ba510140d7c7e457ac6",

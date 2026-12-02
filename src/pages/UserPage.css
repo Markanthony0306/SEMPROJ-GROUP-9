@@ -1,4 +1,7 @@
-/* Keep member layouts independent of the shared admin dashboard. */
+/* Member-specific content; the dashboard shell provides the shared theme. */
+.member-settings-more {
+  margin-top: 22px;
+}
 .app.member-app {
   --dashboard-gap: 16px;
   color-scheme: light;
@@ -13,8 +16,15 @@
 [data-theme='dark'] .member-app {
   color-scheme: dark;
   --member-shadow: rgba(0, 0, 0, 0.3);
-  --member-highlight: rgba(130, 180, 220, 0.08);
+  --member-highlight: rgba(255, 255, 255, 0.05);
   --member-inset: rgba(0, 0, 0, 0.2);
+}
+[data-theme='dark'] .member-app .clay {
+  box-shadow:
+    5px 5px 12px var(--member-shadow),
+    -2px -2px 6px var(--member-highlight),
+    inset 1px 1px 3px var(--member-highlight),
+    inset -2px -2px 4px var(--member-inset);
 }
 .member-app .clay {
   border: 1px solid var(--id);

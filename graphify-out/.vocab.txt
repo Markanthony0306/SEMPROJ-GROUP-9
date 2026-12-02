@@ -194,7 +194,7 @@ get
 getmembershipplan
 given
 gives
-gorillaevents
+pulsyevents
 grade
 guidance
 gym
@@ -394,7 +394,7 @@ retention
 revenue
 revoke
 right
-rocky
+pulsy
 role
 rollback
 routes

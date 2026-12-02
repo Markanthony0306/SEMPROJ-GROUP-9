@@ -31,6 +31,10 @@ export function AuthProvider({ children }) {
   }, [clearSignOutError])
   const clearSession = useCallback((expiredToken) => {
     if (readSession()?.token === expiredToken) localStorage.removeItem(SESSION_KEY)
+    // A new login gets its own Pulsy greeting.
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith('fitpulse-pulsy-greeting:'))
+      .forEach((key) => sessionStorage.removeItem(key))
     if (activeToken.current === expiredToken) {
       activeToken.current = undefined
       setSession(null)
@@ -56,7 +60,7 @@ export function AuthProvider({ children }) {
       })
     } catch (error) {
       if (error.status !== 401) {
-        setSignOutError('FitPulse could not end your session. Try signing out again.')
+        setSignOutError('FitPulse could not end your session. Try logging out again.')
         return false
       }
     } finally {
@@ -65,7 +69,7 @@ export function AuthProvider({ children }) {
       setSignOutPending(false)
     }
     if (activeToken.current && activeToken.current !== token) {
-      setSignOutError('Your session changed. Try signing out again.')
+      setSignOutError('Your session changed. Try logging out again.')
       return false
     }
     clearSession(token)

@@ -1,10 +1,10 @@
 import sharp from 'sharp'
 import { verifyBiometric, BiometricError } from './biometricEngine.js'
 import { describeFace, verifyFaceApi } from './faceApiEngine.js'
-import { readPaddleIdText } from './paddleOcr.js'
+import { readTesseractIdText } from './tesseractOcr.js'
 
-// Python handles document geometry/PDF decoding; OCR and facial matching have separate APIs.
-export function createIdentityEngine({ worker = verifyBiometric, ocr = readPaddleIdText, face = verifyFaceApi, portrait = describeFace } = {}) {
+// Python handles document geometry/PDF decoding; Tesseract.js and face-api.js run locally.
+export function createIdentityEngine({ worker = verifyBiometric, ocr = readTesseractIdText, face = verifyFaceApi, portrait = describeFace } = {}) {
   return async function verifyIdentity(input) {
     if (['face', 'face-guidance'].includes(input.task)) return face(input)
     let crop

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { gorillaTitles } from '../../../shared/gorillaEvents'
+import { pulsyTitles } from '../../../shared/pulsyEvents'
 import { apiRequest } from '../../utils/api'
 
 // Fetch optional reminder history independently of the existing dashboard requests.
 export function useReminderActivity(token, enabled, latestEvent) {
   const [state, setState] = useState({ reminders: [], error: '' })
-  const reminderEvent = [gorillaTitles.expiring, gorillaTitles.expired].includes(latestEvent?.title)
+  const reminderEvent = [pulsyTitles.expiring, pulsyTitles.expired].includes(latestEvent?.title)
     ? latestEvent.id
     : null
   useEffect(() => {

@@ -5,13 +5,13 @@ import DoodleBackground from '../components/DoodleBackground'
 import Spinner from '../components/Spinner'
 // Lazy routes and verification dialogs open without an intermediate animation.
 import { apiRequest } from '../utils/api'
-import { gorillaEvents } from '../../shared/gorillaEvents'
+import { pulsyEvents } from '../../shared/pulsyEvents'
 import './Login.css'
 
 const FacialLoginChallenge = lazy(() => import('../components/FacialLoginChallenge'))
 const MemberTerms = lazy(() => import('../components/MemberTerms'))
 // Login uses the same alert wording inside its existing accessible dialog.
-const loginLockAlert = gorillaEvents.loginLocked()
+const loginLockAlert = pulsyEvents.loginLocked()
 
 const ICONS = {
   alert: (

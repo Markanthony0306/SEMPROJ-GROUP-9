@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import DashboardShell, { Icon } from '../components/DashboardShell'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
@@ -12,8 +12,9 @@ import FitnessSculpture from '../components/FitnessSculpture'
 import ActivityChart from '../components/ActivityChart'
 import { downloadPayments } from '../utils/paymentExport'
 import PasswordChangeForm from '../components/PasswordChangeForm'
+import HelpCenter from '../components/HelpCenter'
 import { membershipState } from '../utils/membership'
-import { RockyPreference, useGorilla } from '../components/gorilla/GorillaAssistant'
+import { PulsyPreference, usePulsy } from '../components/pulsy/PulsyAssistant'
 import { MobileActivities } from '../components/mobile/MobileScreens'
 import { activityRows, useReminderActivity } from '../components/mobile/activity'
 import useIsMobile from '../components/mobile/useIsMobile'
@@ -27,8 +28,9 @@ const latestFirst = (items) => [...items].sort((a, b) => new Date(b.date) - new 
 
 export default function UserPage({ user, onSignOut }) {
   const { token } = useAuth()
-  const { latestEvent } = useGorilla() || {}
+  const { latestEvent } = usePulsy() || {}
   const mobile = useIsMobile()
+  const emailNoteId = useId()
   const [section, setSection] = useState('Membership')
   const [notificationsRead, setNotificationsRead] = useState(false)
   const [attendance, setAttendance] = useState([])
@@ -138,44 +140,68 @@ export default function UserPage({ user, onSignOut }) {
   const notifications = currentUser ? [{ id: 'membership', message: membershipNote }] : []
   const unreadNotificationCount = notificationsRead ? 0 : notifications.length
   const settings = (
-    <section className="grid g2 settings-cards">
-      <article className="card clay">
-        <h2>Profile</h2>
-        <ProfilePhoto user={currentUser} onSaved={setCurrentUser} />
-        <form
-          className="mf"
-          onSubmit={(event) => {
-            event.preventDefault()
-            action(
-              '/profile',
-              {
-                method: 'PATCH',
-                body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))
-              },
-              'Profile saved.'
-            )
-          }}
-        >
-          <label className="field">
-            Full name
-            <input className="clay-in" name="name" defaultValue={currentUser?.name} required />
-          </label>
-          <label className="field">
-            Contact number
-            <input className="clay-in" name="phone" defaultValue={currentUser?.phone || ''} />
-          </label>
-          <button className="btn" disabled={actionPending || loading}>
-            {actionPending ? 'Saving...' : 'Save profile'}
-          </button>
-        </form>
-        <ProfileEmailChange email={currentUser?.email} />
-      </article>
-      <article className="card clay">
-        <h2>Change Password</h2>
-        <PasswordChangeForm />
-      </article>
-      <RockyPreference />
-      <PrivacyPolicy />
+    <section className="settings-page member-settings-page" aria-label="Settings">
+      <div className="settings-mobile-heading">
+        <h2>Settings</h2>
+        <p>Manage your profile and account security.</p>
+      </div>
+      <div className="settings-columns">
+        <article className="card clay settings-profile-card">
+          <div className="settings-card-heading">
+            <h2>Profile settings</h2>
+            <p>Keep your FitPulse account details up to date.</p>
+          </div>
+          <ProfilePhoto user={currentUser} onSaved={setCurrentUser} />
+          <form
+            className="mf"
+            onSubmit={(event) => {
+              event.preventDefault()
+              action(
+                '/profile',
+                {
+                  method: 'PATCH',
+                  body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))
+                },
+                'Profile saved.'
+              )
+            }}
+          >
+            <label className="field">
+              Full name
+              <input className="clay-in" name="name" defaultValue={currentUser?.name} required />
+            </label>
+            <label className="field">
+              Contact number
+              <input className="clay-in" name="phone" defaultValue={currentUser?.phone || ''} />
+            </label>
+            <label className="field">
+              Email address
+              <input className="clay-in" type="email" value={currentUser?.email || ''} readOnly aria-describedby={emailNoteId} />
+            </label>
+            <p id={emailNoteId} className="form-help">Use Change email below to update your sign-in email securely.</p>
+            <div className="settings-form-actions">
+              <button className="btn ghost" type="reset" disabled={actionPending || loading}>Cancel</button>
+              <button className="btn" type="submit" disabled={actionPending || loading}>
+                {actionPending ? 'Saving...' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+          <div className="settings-email-change">
+            <ProfileEmailChange email={currentUser?.email} showCurrentEmail={false} />
+          </div>
+        </article>
+        <article className="card clay">
+          <div className="settings-card-heading">
+            <h2>Update password</h2>
+            <p>Enter your current password to make a change.</p>
+          </div>
+          <PasswordChangeForm />
+        </article>
+      </div>
+      <div className="settings-columns member-settings-more">
+        <PulsyPreference />
+        <PrivacyPolicy />
+      </div>
     </section>
   )
   const membershipDetails = (
@@ -313,7 +339,8 @@ export default function UserPage({ user, onSignOut }) {
         ))}
       </article>
     ),
-    Settings: settings
+    Settings: settings,
+    'Help Center': <HelpCenter role="user" onNavigate={selectSection} />
   }
   // All member views use records already scoped to this account by the API.
   const activity = mobile ? activityRows({ attendance, payments, reminders: reminderActivity.reminders, money }) : []

@@ -316,6 +316,14 @@ test('returns HTTP 201 and a temporary password without exposing internal fields
       message: 'Mia Cruz joined FitPulse.',
       target: { section: 'Members', memberId: MEMBER_ID }
     }
+  }, {
+    recipient: { to: { userId: MEMBER_ID } },
+    alert: {
+      type: 'success',
+      title: 'Welcome to FitPulse',
+      message: 'Mia Cruz, your membership is active.',
+      target: { section: 'Membership' }
+    }
   }])
 
   assert.equal(calls.workflowCalls.length, 1)

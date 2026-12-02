@@ -13,7 +13,7 @@ import ActivityChart from '../components/ActivityChart'
 import { downloadPayments } from '../utils/paymentExport'
 import PasswordChangeForm from '../components/PasswordChangeForm'
 import { membershipState } from '../utils/membership'
-import { RockyPreference, useGorilla } from '../components/gorilla/GorillaAssistant'
+import { PulsyPreference, usePulsy } from '../components/pulsy/PulsyAssistant'
 import { MobileActivities } from '../components/mobile/MobileScreens'
 import { activityRows, useReminderActivity } from '../components/mobile/activity'
 import useIsMobile from '../components/mobile/useIsMobile'
@@ -27,7 +27,7 @@ const latestFirst = (items) => [...items].sort((a, b) => new Date(b.date) - new 
 
 export default function UserPage({ user, onSignOut }) {
   const { token } = useAuth()
-  const { latestEvent } = useGorilla() || {}
+  const { latestEvent } = usePulsy() || {}
   const mobile = useIsMobile()
   const [section, setSection] = useState('Membership')
   const [notificationsRead, setNotificationsRead] = useState(false)
@@ -172,7 +172,7 @@ export default function UserPage({ user, onSignOut }) {
         <h2>Change Password</h2>
         <PasswordChangeForm />
       </article>
-      <RockyPreference />
+      <PulsyPreference />
       <PrivacyPolicy />
     </section>
   )

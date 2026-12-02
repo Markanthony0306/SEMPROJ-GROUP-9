@@ -1,12 +1,12 @@
 import { createFitPulseApp } from './bootstrap/createFitPulseApp.js'
 
-const { app, port, host, accountSeedWorkflow, startReminders, startRockyAlerts } = createFitPulseApp()
+const { app, port, host, accountSeedWorkflow, startReminders, startPulsyAlerts } = createFitPulseApp()
 
 export const serverReady = accountSeedWorkflow.run()
   .then(() => {
     const server = app.listen(port, host, () => {
       console.log(`FitPulse API listening on ${port}`)
-      server.once('close', startRockyAlerts())
+      server.once('close', startPulsyAlerts())
       try {
         server.once('close', startReminders())
       } catch (error) {

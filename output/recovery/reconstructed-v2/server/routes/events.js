@@ -67,7 +67,7 @@ export function eventRoutes({
     if (!Number.isSafeInteger(after) || after < 0 || Array.isArray(req.query.after))
       return res.status(400).json({ message: 'Invalid notification cursor.' })
 
-    let query = supabase.from('rocky_notifications')
+    let query = supabase.from('pulsy_notifications')
       .select('sequence_id,event_id,event,created_at')
       .gt('sequence_id', after)
       .order('sequence_id', { ascending: true })

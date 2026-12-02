@@ -53,7 +53,11 @@ export function MobileMembers({
           Expiring soon
         </button>
       </div>
-      <ul key={pagination.page} className={`fitpulse-rows${pagination.animate ? ' record-page-enter' : ''}`}>
+      <ul
+        key={pagination.page}
+        className={`fitpulse-rows${pagination.animate ? ' record-page-enter' : ''}`}
+        data-page-direction={pagination.direction || undefined}
+      >
         {pagination.items.map((member) => (
           <MemberRow
             key={member.id}
@@ -72,10 +76,14 @@ export function MobileMembers({
   )
 }
 
-function ActivityList({ rows, loading, page, animate }) {
+function ActivityList({ rows, loading, page, animate, direction }) {
   const { ready } = useContext(DashboardDataContext)
   return (
-    <ul key={page} className={`fitpulse-rows${animate ? ' record-page-enter' : ''}`}>
+    <ul
+      key={page}
+      className={`fitpulse-rows${animate ? ' record-page-enter' : ''}`}
+      data-page-direction={direction || undefined}
+    >
       {rows.map((row) => (
         <ActivityRow key={row.id} row={row} Icon={Icon} />
       ))}
@@ -103,7 +111,13 @@ export function MobileActivities({ rows, loading, reminderError, select }) {
           {reminderError}
         </p>
       )}
-      <ActivityList rows={pagination.items} loading={loading} page={pagination.page} animate={pagination.animate} />
+      <ActivityList
+        rows={pagination.items}
+        loading={loading}
+        page={pagination.page}
+        animate={pagination.animate}
+        direction={pagination.direction}
+      />
       <RecordPagination label="Activity" pagination={pagination} />
     </>
   )

@@ -13,8 +13,8 @@ const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'))
 const AdminStaffPage = lazy(() => import('./pages/AdminStaffPage'))
 const UserPage = lazy(() => import('./pages/UserPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
-const GorillaProvider = lazy(() =>
-  import('./components/gorilla/GorillaAssistant').then(({ GorillaProvider }) => ({ default: GorillaProvider }))
+const PulsyProvider = lazy(() =>
+  import('./components/pulsy/PulsyAssistant').then(({ PulsyProvider }) => ({ default: PulsyProvider }))
 )
 
 const BASE_URL = import.meta.env.BASE_URL || '/'
@@ -167,7 +167,7 @@ export default function App() {
     <RouteErrorBoundary key={route}>
       <Suspense fallback={null}>
         {dashboard
-          ? <GorillaProvider key={user?.id} side="right" eventsUrl="/api/events">{page}</GorillaProvider>
+          ? <PulsyProvider key={user?.id} side="right" eventsUrl="/api/events">{page}</PulsyProvider>
           : page}
       </Suspense>
     </RouteErrorBoundary>

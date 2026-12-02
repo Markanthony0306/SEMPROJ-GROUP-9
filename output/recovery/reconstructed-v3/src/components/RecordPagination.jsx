@@ -38,7 +38,7 @@ export default function RecordPagination({ label, pagination }) {
         {pageCount > 1 && ` · Page ${page} of ${pageCount}`}
       </span>
       {pageCount > 1 && (
-        <nav aria-label={`${label} pagination`} data-rocky-avoid>
+        <nav aria-label={`${label} pagination`} data-pulsy-avoid>
           <button type="button" aria-disabled={page === 1} onClick={() => select(page - 1)}>Previous</button>
           <button type="button" aria-disabled={page === pageCount} onClick={() => select(page + 1)}>Next</button>
         </nav>

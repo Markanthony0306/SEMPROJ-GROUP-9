@@ -10,6 +10,15 @@ import { REPORT_TYPES, buildReport } from '../utils/reports'
 import { downloadCsvRows } from '../utils/paymentExport'
 import RecordDeleteDialog, { RecordDeleteButton } from './RecordDeleteControls'
 
+const REPORT_ICONS = {
+  active: 'users',
+  expired: 'pause',
+  attendance: 'qr',
+  payments: 'wallet',
+  renewals: 'renew',
+  maintenance: 'repair'
+}
+
 function localDateTime(value = new Date()) {
   const date = new Date(value)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -212,6 +221,7 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
                 setNotice('')
               }}
             >
+              <Icon name={REPORT_ICONS[value]} size={17} />
               {
                 {
                   active: 'Active',

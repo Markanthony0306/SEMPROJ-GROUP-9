@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import express from 'express'
 
 function chartDocument() {
@@ -16,22 +18,22 @@ function chartDocument() {
   return scripts
 }
 
-test('concurrent charts share one pinned CDN request and verified integrity', async () => {
+test('concurrent charts share one local script request without relying on a CDN', async () => {
   const scripts = chartDocument()
-  const { loadChart, CHART_CDN_URL } = await import('../src/utils/chartLoader.js?success')
+  const { loadChart } = await import('../src/utils/chartLoader.js?success')
   const first = loadChart()
   const second = loadChart()
-  assert.equal(first, second)
-  assert.equal(scripts.length, 1)
-  assert.equal(scripts[0].src, CHART_CDN_URL)
-  assert.match(CHART_CDN_URL, /chart\.js@4\.5\.1\/dist\/chart\.umd\.min\.js$/)
-  assert.match(scripts[0].integrity, /^sha384-/)
   window.Chart = class Chart {}
   scripts[0].onload()
   assert.equal(await first, window.Chart)
+  assert.equal(first, second)
+  assert.equal(scripts.length, 1)
+  assert.equal(scripts[0].src, '/vendor/chart.umd.min.js')
+  const asset = await readFile(new URL('../public' + scripts[0].src, import.meta.url))
+  assert.equal(scripts[0].integrity, 'sha384-' + createHash('sha384').update(asset).digest('base64'))
 })
 
-test('a failed CDN request is removed and can be retried', async () => {
+test('a failed chart script request is removed and can be retried', async () => {
   const scripts = chartDocument()
   const { loadChart } = await import('../src/utils/chartLoader.js?failure')
   const failed = loadChart()
@@ -45,7 +47,7 @@ test('a failed CDN request is removed and can be retried', async () => {
   assert.equal(await retry, window.Chart)
 })
 
-test('a CDN response without the Chart constructor fails cleanly', async () => {
+test('a chart script response without the Chart constructor fails cleanly', async () => {
   const scripts = chartDocument()
   const { loadChart } = await import('../src/utils/chartLoader.js?invalid')
   const failed = loadChart()

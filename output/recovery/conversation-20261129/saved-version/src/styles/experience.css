@@ -38,7 +38,7 @@
   opacity: 1;
 }
 .app .clay-in:focus-visible,
-:is(.app, .rocky) .btn:focus-visible,
+:is(.app, .pulsy) .btn:focus-visible,
 #login .clay-in:focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 2px;
@@ -55,7 +55,7 @@
   color: var(--ui-error);
   overflow-wrap: anywhere;
 }
-:is(.app, .rocky) .btn,
+:is(.app, .pulsy) .btn,
 #login .btn {
   min-height: var(--ui-control-height);
   max-width: 100%;
@@ -63,11 +63,11 @@
   transition: transform var(--ui-duration) ease, box-shadow var(--ui-duration) ease,
     background-color var(--ui-duration) ease, color var(--ui-duration) ease;
 }
-:is(.app, .rocky) .btn:not(:disabled):active,
+:is(.app, .pulsy) .btn:not(:disabled):active,
 #login .btn:not(:disabled):active {
   transform: translateY(1px);
 }
-:is(.app, .rocky) .btn:not(.ghost, .danger),
+:is(.app, .pulsy) .btn:not(.ghost, .danger),
 #login .btn:not(.ghost, .danger) {
   background-image: var(--ui-action-gradient);
 }

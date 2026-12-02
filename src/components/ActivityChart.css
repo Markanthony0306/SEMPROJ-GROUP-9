@@ -246,6 +246,15 @@
     gap: 8px;
   }
 }
+[data-theme='dark'] .activity-icon {
+  box-shadow: inset 2px 2px 4px var(--id), inset -2px -2px 4px var(--sl);
+}
+[data-theme='dark'] .clay-segment {
+  box-shadow: inset 2px 2px 4px var(--id), inset -2px -2px 4px var(--il);
+}
+[data-theme='dark'] .activity-bar {
+  box-shadow: 4px 5px 8px var(--sd), inset 2px 2px 3px var(--sl), inset -2px -2px 4px var(--id);
+}
 @media (prefers-reduced-motion: reduce) {
   .activity-bar {
     animation: none;

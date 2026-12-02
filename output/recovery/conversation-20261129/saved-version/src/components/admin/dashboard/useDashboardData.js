@@ -51,7 +51,7 @@ export default function useDashboardData(token, revision, eventId) {
           }))
       }
     }
-    // Let slow cards finish. Coalesce overlapping Rocky events into one follow-up instead of aborting the current read.
+    // Let slow cards finish. Coalesce overlapping Pulsy events into one follow-up instead of aborting the current read.
     let pending = false
     let queued = false
     let timer

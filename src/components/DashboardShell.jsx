@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from './brand/useTheme'
 import DoodleBackground from './DoodleBackground'
 import ProfileAvatar from './ProfileAvatar'
@@ -8,9 +7,10 @@ import dayBanner from '../assets/db-day-v.jpg'
 import nightBanner from '../assets/db-night-v.jpg'
 import '../styles/dashboard-features.css'
 import './DashboardShell.css'
+import '../styles/admin-layout.css'
 import MobileLayout from './mobile/MobileLayout'
 import useIsMobile from './mobile/useIsMobile'
-import { useGorilla } from './gorilla/GorillaAssistant'
+import { usePulsy } from './pulsy/PulsyAssistant'
 import { useAuth } from '../auth/AuthContext'
 import { IconTooltips } from './HoverTooltip'
 import { DashboardDataContext } from './DashboardDataContext'
@@ -27,18 +27,39 @@ const ADMIN_NAVIGATION = [
   ['Equipment', 'dumbbell'],
   ['Attendance', 'qr'],
   ['Payments', 'wallet'],
-  ['Notifications', 'bell'],
-  ['Reports', 'file'],
-  ['Settings', 'sliders']
+  ['Reports', 'file']
 ]
 const MEMBER_NAVIGATION = [
   ['Membership', 'card'],
   ['My QR', 'qr'],
   ['Attendance', 'file'],
-  ['Payments', 'wallet'],
-  ['Notifications', 'bell'],
-  ['Settings', 'sliders']
+  ['Payments', 'wallet']
 ]
+const UTILITY_NAVIGATION = [
+  ['Notifications', 'bell'],
+  ['Settings', 'sliders'],
+  ['Help Center', 'help']
+]
+const PAGE_DESCRIPTIONS = {
+  Dashboard: 'Memberships, attendance, and payments.',
+  Members: 'Create and manage member accounts.',
+  Equipment: 'Track equipment condition, inspections, and repairs.',
+  Attendance: 'Record and review entrance check-ins.',
+  Payments: 'Record payments and review payment history.',
+  Reports: 'Review membership, payment, and attendance records.',
+  Notifications: 'Membership and equipment reminders.',
+  Settings: 'Manage your profile, security, and gym preferences.',
+  'Help Center': 'Guides and answers for using FitPulse.'
+}
+const MEMBER_PAGE_DESCRIPTIONS = {
+  Membership: 'Your plan, expiry date, and gym access.',
+  'My QR': 'Your personal membership code for check-in.',
+  Attendance: 'Your recorded gym check-ins.',
+  Payments: 'Your payments and membership renewals.',
+  Notifications: 'Updates about your membership.',
+  Settings: 'Manage your profile and account security.',
+  'Help Center': 'Guides and answers for using FitPulse.'
+}
 const PATHS = {
   mail: (
     <>
@@ -143,7 +164,9 @@ const PATHS = {
     </>
   ),
   moon: <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .6-1.5 1-1.5 2M12 17h.01" /></>,
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
+  chevrons: <path d="m8 8 4-4 4 4m-8 8 4 4 4-4" />,
   plus: <path d="M12 5v14M5 12h14" />,
   'user-plus': <><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v8M15 12h8" /></>,
   pause: <><path d="M8 5v14M16 5v14" strokeWidth="3" /></>,
@@ -211,19 +234,61 @@ export default function DashboardShell({
   profileLoading = false,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [pageSearch, setPageSearch] = useState('')
   const [modal, setModal] = useState('')
-  const [transitionedSection, setTransitionedSection] = useState(null)
-  const activeTransition = useRef(null)
   const { dark, toggle } = useTheme()
   const { signOutPending, signOutError, clearSignOutError } = useAuth()
-  const themeLabel = dark ? 'Use light theme' : 'Use dark theme'
   const isMobile = useIsMobile()
-  const registerNavigation = useGorilla()?.registerNavigation
+  const pulsy = usePulsy()
+  const registerNavigation = pulsy?.registerNavigation
+  // One source of truth for the launcher badge and the sidebar badge.
+  const unreadCount = pulsy ? pulsy.unread : notificationCount
   const isAdmin = role === 'admin'
+  const adminLayout = className.split(' ').includes('admin-app')
+  const referenceLayout = adminLayout || className.split(' ').includes('member-app')
+  const shellClassName = `${className}${referenceLayout ? ' admin-reference-layout' : ''}`
+  const fillPage = referenceLayout && activeSection !== 'Dashboard'
   const navigation = isAdmin ? ADMIN_NAVIGATION : MEMBER_NAVIGATION
+  const searchMatches = [...navigation, ...UTILITY_NAVIGATION].filter(([label]) =>
+    label.toLowerCase().includes(pageSearch.trim().toLowerCase())
+  )
   const mainRef = useRef(null)
   const sidebarRef = useRef(null)
   const menuButtonRef = useRef(null)
+  const profileRef = useRef(null)
+  const profileButtonRef = useRef(null)
+  const profileMenuId = useId()
+  useEffect(() => {
+    if (!profileOpen) return
+    const menu = profileRef.current?.querySelector('.sidebar-profile-actions')
+    if (menu) menu.dataset.placement = menu.getBoundingClientRect().top < 8 ? 'below' : 'above'
+    function closeMenu() {
+      setProfileOpen(false)
+    }
+    function closeOutside(event) {
+      if (!profileRef.current?.contains(event.target)) setProfileOpen(false)
+    }
+    function closeWithEscape(event) {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setProfileOpen(false)
+      profileButtonRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    document.addEventListener('keydown', closeWithEscape, true)
+    document.addEventListener('scroll', closeMenu, true)
+    window.addEventListener('resize', closeMenu)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+      document.removeEventListener('keydown', closeWithEscape, true)
+      document.removeEventListener('scroll', closeMenu, true)
+      window.removeEventListener('resize', closeMenu)
+    }
+  }, [profileOpen])
   useEffect(() => {
     if (!sidebarOpen || isMobile) return
     sidebarRef.current?.querySelector('[aria-current="page"]')?.focus()
@@ -250,18 +315,11 @@ export default function DashboardShell({
     document.addEventListener('keydown', focusSearch)
     return () => document.removeEventListener('keydown', focusSearch)
   }, [])
-  useEffect(() => () => {
-    activeTransition.current?.skipTransition()
-    activeTransition.current = null
-  }, [])
-  useEffect(() => {
-    if (transitionedSection !== null && activeSection !== transitionedSection) {
-      setTransitionedSection(null)
-    }
-  }, [activeSection, transitionedSection])
   useEffect(() => registerNavigation?.(({ section, memberId }) => {
-    if (!navigation.some(([label]) => label === section)) return
+    if (!navigation.some(([label]) => label === section) &&
+        !UTILITY_NAVIGATION.some(([label]) => label === section)) return
     setSidebarOpen(false)
+    setProfileOpen(false)
     onSectionChange(section)
     if (isAdmin && section === 'Members' && typeof memberId === 'string')
       onMemberAlert?.(memberId)
@@ -273,38 +331,20 @@ export default function DashboardShell({
     }
   }, [activeSection, isMobile, onSectionChange])
   const select = (section) => {
-    function change() {
-      setSidebarOpen(false)
-      onSectionChange(section)
-    }
-    if (section === activeSection && !activeTransition.current) {
-      change()
-      return
-    }
-    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      activeTransition.current?.skipTransition()
-      activeTransition.current = null
-      setTransitionedSection(null)
-      change()
-      return
-    }
-    activeTransition.current?.skipTransition()
-    const transition = document.startViewTransition(() => {
-      if (activeTransition.current !== transition) return
-      flushSync(() => {
-        setTransitionedSection(section)
-        change()
-      })
-    })
-    activeTransition.current = transition
-    const clearTransition = () => {
-      if (activeTransition.current === transition) activeTransition.current = null
-    }
-    transition.finished.then(clearTransition, clearTransition)
+    setSidebarOpen(false)
+    setProfileOpen(false)
+    setPageSearch('')
+    onSectionChange(section)
+  }
+  const confirmSignOut = () => {
+    profileButtonRef.current?.focus()
+    setProfileOpen(false)
+    clearSignOutError?.()
+    setModal('logout')
   }
   const confirmation = modal && (
     <Dialog
-      title={modal === 'logout' ? 'Sign out?' : 'Profile Details'}
+      title={modal === 'logout' ? 'Log out?' : 'Profile Details'}
       busy={modal === 'logout' && signOutPending}
       onClose={() => setModal('')}
     >
@@ -318,7 +358,7 @@ export default function DashboardShell({
             </button>
             <button className="btn" type="button" disabled={signOutPending} onClick={onSignOut}>
               <Icon name="out" size={16} />
-              {signOutPending ? 'Signing out…' : 'Sign out'}
+              {signOutPending ? 'Logging out…' : 'Log out'}
             </button>
           </div>
         </>
@@ -364,30 +404,55 @@ export default function DashboardShell({
     </Dialog>
   )
   const profile = (
-    <button
-      className="chip sidebar-profile"
-      type="button"
-      aria-label="Profile details"
-      aria-haspopup="dialog"
-      onClick={() => setModal('profile')}
-      disabled={profileLoading}
-    >
-      <ProfileAvatar user={profileLoading ? null : user} />
-      <span className="sidebar-profile-copy">
-        <b>{profileLoading ? 'Loading profile…' : user?.name || 'FitPulse User'}</b>
-        <small>{isAdmin ? 'Administrator' : 'FitPulse member'}</small>
-      </span>
+    <div className="sidebar-profile-menu" ref={profileRef}>
+      <button
+        ref={profileButtonRef}
+        className="chip sidebar-profile"
+        type="button"
+        aria-label="Profile options"
+        aria-expanded={profileOpen}
+        aria-controls={profileOpen ? profileMenuId : undefined}
+        onClick={() => setProfileOpen((open) => !open)}
+        disabled={profileLoading}
+      >
+        <ProfileAvatar user={profileLoading ? null : user} />
+        <span className="sidebar-profile-copy">
+          <b>{profileLoading ? 'Loading profile…' : user?.name || 'FitPulse User'}</b>
+          <small>{referenceLayout && user?.email ? user.email : isAdmin ? 'Administrator' : 'FitPulse member'}</small>
+        </span>
+        <Icon name="chevrons" size={16} />
+      </button>
+      {profileOpen && (
+        <div className="sidebar-profile-actions" id={profileMenuId} role="group" aria-label="Account options">
+          <button className="nav" type="button" onClick={() => {
+            profileButtonRef.current?.focus()
+            setProfileOpen(false)
+            setModal('profile')
+          }}>
+            <Icon name="users" size={18} />
+            Profile details
+          </button>
+          <button className="nav" type="button" onClick={confirmSignOut} disabled={signOutPending}>
+            <Icon name="out" size={18} />
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+  const menuButton = (
+    <button className="ib" id="menuBtn" ref={menuButtonRef} type="button"
+      onClick={() => setSidebarOpen(open => !open)}
+      aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
+      aria-controls="fitpulse-sidebar" aria-expanded={sidebarOpen}>
+      <Icon name="menu" />
     </button>
   )
-  const confirmSignOut = () => {
-    clearSignOutError?.()
-    setModal('logout')
-  }
   if (isMobile) {
     return (
       <MobileLayout activeSection={activeSection} onSectionChange={select} mainRef={mainRef}
-        onCreateMember={onCreateMember} role={role} className={className}
-        profile={profile} Icon={Icon} dark={dark} toggle={toggle} onConfirmSignOut={confirmSignOut}
+        onCreateMember={onCreateMember} role={role} className={shellClassName}
+        profile={profile} Icon={Icon} dark={dark} toggle={toggle}
         loading={loading}
         content={<DashboardDataContext.Provider value={{ ready: dataReady, loading }}>
           {mobileViews[activeSection] ?? content}
@@ -400,7 +465,7 @@ export default function DashboardShell({
     )
   }
   return (
-    <div className={`app ${className}`} style={bannerStyles}>
+    <div className={`app ${shellClassName}${fillPage ? ' dashboard-page-fill' : ''}`} style={bannerStyles}>
       <IconTooltips />
       <DoodleBackground />
       <aside ref={sidebarRef} className={`clay${sidebarOpen ? ' open' : ''}`} id="fitpulse-sidebar">
@@ -408,67 +473,103 @@ export default function DashboardShell({
           <Brand />
         </div>
         <nav id="nav" aria-label="Main navigation">
-          {navigation.map(([label, icon]) => (
-            <button
-              className={`nav${activeSection === label ? ' on' : ''}`}
-              type="button"
-              aria-current={activeSection === label ? 'page' : undefined}
-              key={label}
-              onClick={() => select(label)}
-            >
-              <Icon name={icon} />
-              <span>{label}</span>
-              {label === 'Notifications' && notificationCount > 0 && (
-                <span
-                  className="nav-notification-count"
-                  aria-label={`${notificationCount} notifications`}
+          {[
+            ['Gym pages', navigation],
+            ['Utilities', UTILITY_NAVIGATION]
+          ].map(([groupLabel, items]) => (
+            <div className="sidebar-nav-group" role="group" aria-label={groupLabel} key={groupLabel}>
+              <p className="sidebar-section-label">
+                {groupLabel === 'Gym pages' ? 'Menu' : 'Preferences'}
+              </p>
+              {items.map(([label, icon]) => (
+                <button
+                  className={`nav${activeSection === label ? ' on' : ''}`}
+                  type="button"
+                  aria-current={activeSection === label ? 'page' : undefined}
+                  key={label}
+                  onClick={() => select(label)}
                 >
-                  {notificationCount > 99 ? '99+' : notificationCount}
-                </span>
+                  <Icon name={icon} />
+                  <span>{label}</span>
+                  {label === 'Notifications' && unreadCount > 0 && (
+                    <span
+                      className="nav-notification-count"
+                      aria-label={`${unreadCount} notifications`}
+                    >
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              ))}
+              {groupLabel === 'Utilities' && (
+                <>
+                  <button
+                    className="nav sidebar-theme-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={dark}
+                    aria-label="Dark mode"
+                    onClick={toggle}
+                  >
+                    <Icon name="moon" />
+                    <span className="sidebar-theme-label">Dark mode</span>
+                    <span className="sidebar-theme-switch" aria-hidden="true" />
+                  </button>
+                </>
               )}
-            </button>
+            </div>
           ))}
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-account">
             {profile}
-            <button className="ib" type="button" onClick={toggle} aria-label={themeLabel}>
-              <Icon name={dark ? 'sun' : 'moon'} />
-            </button>
           </div>
-          <button className="nav" type="button" onClick={confirmSignOut}>
-            <Icon name="out" />
-            <span>Sign out</span>
-          </button>
         </div>
       </aside>
       <div className={`ov${sidebarOpen ? ' show' : ''}`} onClick={() => setSidebarOpen(false)} />
       <main ref={mainRef}>
-        <div className="dashboard-page-title">
-          <button
-            className="ib"
-            id="menuBtn"
-            ref={menuButtonRef}
-            type="button"
-            onClick={() => setSidebarOpen((open) => !open)}
-            aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
-            aria-controls="fitpulse-sidebar"
-            aria-expanded={sidebarOpen}
-          >
-            <Icon name="menu" />
-          </button>
-          <h1 className="dashboard-accessible-title">{activeSection}</h1>
-        </div>
-        <div className="dashboard-stage fitpulse-transition-view">
+        {referenceLayout ? (
+          <header className="admin-topbar">
+            {menuButton}
+            <form className="admin-page-search" role="search" aria-label="Find a page"
+              onSubmit={event => { event.preventDefault(); if (pageSearch.trim() && searchMatches[0]) select(searchMatches[0][0]) }}
+              onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPageSearch('') }}
+              onKeyDown={event => { if (event.key === 'Escape') { setPageSearch(''); event.currentTarget.querySelector('input')?.focus() } }}>
+              <Icon name="search" size={17} />
+              <input type="search" aria-label="Search pages" placeholder="Search pages..."
+                value={pageSearch} onChange={event => setPageSearch(event.target.value)} />
+              {pageSearch.trim() && (
+                <div className="admin-page-search-results">
+                  {searchMatches.map(([label, icon]) => (
+                    <button key={label} type="button" onClick={() => select(label)}>
+                      <Icon name={icon} size={17} /> {label}
+                    </button>
+                  ))}
+                  {!searchMatches.length && <p>No matching pages.</p>}
+                </div>
+              )}
+            </form>
+            <span className="admin-workspace-label">{adminLayout ? role === 'staff' ? 'Staff workspace' : 'Admin workspace' : 'Member workspace'}</span>
+          </header>
+        ) : (
+          <div className="dashboard-page-title">{menuButton}<h1 className="dashboard-accessible-title">{activeSection}</h1></div>
+        )}
+        <div className="dashboard-stage">
+          {referenceLayout && (
+            <div className="admin-page-heading">
+              <h1>{activeSection}</h1>
+              <p>{(adminLayout ? PAGE_DESCRIPTIONS : MEMBER_PAGE_DESCRIPTIONS)[activeSection]}</p>
+            </div>
+          )}
           <section
             id="view"
             key={activeSection}
             aria-busy={loading}
-            className={`grid dashboard-content is-ready${loading || activeSection === transitionedSection ? ' skip-entrance' : ''}`}
+            className={`grid dashboard-content is-ready${loading ? ' skip-entrance' : ''}`}
           >
             {children}
             <DashboardDataContext.Provider value={{ ready: dataReady, loading }}>
-              {content}
+              {fillPage ? <div className="admin-page-body">{content}</div> : content}
             </DashboardDataContext.Provider>
             {dialogs}
           </section>

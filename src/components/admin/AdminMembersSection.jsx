@@ -7,7 +7,7 @@ import { filterMemberRecords } from '../../utils/membership'
 // Desktop and mobile use the same search fields and matching rules.
 export default function AdminMembersSection({ query, setQuery, currentUser, setModal, members, pending, date }) {
   return (
-      <article className="card clay">
+      <article className="card clay member-records-card">
         <div className="record-section-heading">
           <h2>Member Records</h2>
           {currentUser?.role === 'admin' && (

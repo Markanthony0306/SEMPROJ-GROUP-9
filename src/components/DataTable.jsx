@@ -133,7 +133,11 @@ export default function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody key={pagination.page} className={pagination.animate ? 'record-page-enter' : undefined}>
+          <tbody
+            key={pagination.page}
+            className={pagination.animate ? 'record-page-enter' : undefined}
+            data-page-direction={pagination.direction || undefined}
+          >
             {rows.length ? (
               pagination.items.map((row) =>
                 cloneElement(

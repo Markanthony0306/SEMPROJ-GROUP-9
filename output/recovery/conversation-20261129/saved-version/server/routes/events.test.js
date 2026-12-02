@@ -5,7 +5,7 @@ import express from 'express'
 import { eventRoutes } from './events.js'
 import { createSessionAuth } from '../middleware/sessionAuth.js'
 import { createFitPulseEvents } from '../services/fitPulseEvents.js'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 import { registerEquipmentRoutes } from './equipmentRoutes.js'
 import { EQUIPMENT_CATEGORIES } from '../../shared/equipmentCategories.js'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
@@ -74,11 +74,11 @@ test('stream tickets are scoped and alerts are isolated by role and account', as
 
     await events.emitEvent(
       { to: 'admins' },
-      gorillaEvents.memberCreated('Taylor Cruz', 'new-member')
+      pulsyEvents.memberCreated('Taylor Cruz', 'new-member')
     )
     await events.emitEvent(
       { to: { userId: 'member-a' } },
-      gorillaEvents.payment(null, 500, 'Cash')
+      pulsyEvents.payment(null, 500, 'Cash')
     )
     for (const [id] of readers)
       await events.emitEvent({ to: { userId: id } }, { type: 'info', title: 'End', message: 'Sentinel' })
@@ -134,11 +134,11 @@ test('notifications stop when an open stream loses its account role', async () =
   })
   const events = createFitPulseEvents(undefined, auth.validateEventSession)
   const { writes, response } = await openTestStream(auth, events, account)
-  await events.emitEvent({ to: 'admins' }, gorillaEvents.equipmentAdded('Treadmill'))
+  await events.emitEvent({ to: 'admins' }, pulsyEvents.equipmentAdded('Treadmill'))
   assert.equal(writes.length, 1)
 
   account.role = 'user'
-  await events.emitEvent({ to: 'admins' }, gorillaEvents.equipmentAdded('Bike'))
+  await events.emitEvent({ to: 'admins' }, pulsyEvents.equipmentAdded('Bike'))
   assert.equal(writes.length, 1, 'A former administrator cannot receive further staff notifications')
   assert.equal(response.writableEnded, true)
 })
@@ -161,7 +161,7 @@ test('notifications stop for the session revoked on another API instance', async
   const remaining = await openTestStream(auth, events, account)
 
   await otherInstance.revokeSession(ended.user)
-  await events.emitEvent({ to: 'admins' }, gorillaEvents.equipmentAdded('Bike'))
+  await events.emitEvent({ to: 'admins' }, pulsyEvents.equipmentAdded('Bike'))
 
   assert.equal(ended.response.writableEnded, true)
   assert.equal(ended.writes.length, 0)
@@ -197,8 +197,8 @@ test('equipment routes announce saved changes once and skip a repeated condition
   await update({ condition: 'Needs Maintenance' })
   await update({ inspected: true })
   assert.deepEqual(alerts, [
-    gorillaEvents.equipmentAdded('Treadmill'),
-    gorillaEvents.equipmentUpdated('Treadmill', 'condition changed to Needs Maintenance', 'warning'),
-    gorillaEvents.equipmentUpdated('Treadmill', 'inspection completed')
+    pulsyEvents.equipmentAdded('Treadmill'),
+    pulsyEvents.equipmentUpdated('Treadmill', 'condition changed to Needs Maintenance', 'warning'),
+    pulsyEvents.equipmentUpdated('Treadmill', 'inspection completed')
   ])
 })

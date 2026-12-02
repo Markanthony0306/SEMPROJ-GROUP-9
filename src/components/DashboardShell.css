@@ -61,8 +61,59 @@
   color: #e1e1e7;
   font-size: 12px;
 }
+.app #fitpulse-sidebar .logo {
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--id);
+}
+.app #nav {
+  flex: 1;
+  min-height: 0;
+}
+.sidebar-section-label {
+  padding: 0 14px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sidebar-nav-group {
+  display: flex;
+  flex-direction: inherit;
+  flex-shrink: 0;
+  gap: inherit;
+}
+.sidebar-nav-group + .sidebar-nav-group {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--id);
+}
+.sidebar-theme-switch {
+  flex-shrink: 0;
+  width: 36px;
+  height: 22px;
+  margin-left: auto;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--card2);
+}
+.sidebar-theme-switch::after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 3px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.sidebar-theme-toggle[aria-checked='true'] .sidebar-theme-switch {
+  background: var(--orange);
+}
+.sidebar-theme-toggle[aria-checked='true'] .sidebar-theme-switch::after {
+  transform: translateX(14px);
+  background: #fff;
+}
 .sidebar-footer {
   display: grid;
+  flex-shrink: 0;
   gap: 4px;
   margin-top: auto;
   padding-top: 10px;
@@ -83,6 +134,36 @@
   min-height: 44px;
   flex: 1;
   padding: 4px;
+  width: 100%;
+}
+.sidebar-profile-menu {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-profile-actions {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--id);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 4px 6px 16px var(--sd);
+  visibility: hidden;
+}
+.sidebar-profile-actions[data-placement] {
+  visibility: visible;
+}
+.sidebar-profile-actions[data-placement='below'] {
+  top: calc(100% + 10px);
+  bottom: auto;
 }
 .sidebar-profile .av {
   flex: 0 0 36px;
@@ -128,34 +209,21 @@
   grid-column: 1 / -1;
   min-height: 240px;
 }
-.dashboard-content.is-ready:not(.skip-entrance) > :not(.modal) {
-  animation: dashboard-enter 360ms ease-out var(--entrance-delay, 0ms) backwards;
+/* One fade, replayed by the key-driven remount of the content section. */
+.dashboard-content.is-ready:not(.skip-entrance) {
+  animation: dashboard-fade 180ms ease-out;
 }
-.dashboard-content.is-ready > :nth-child(2) {
-  --entrance-delay: 60ms;
-}
-.dashboard-content.is-ready > :nth-child(3) {
-  --entrance-delay: 120ms;
-}
-.dashboard-content.is-ready > :nth-child(4) {
-  --entrance-delay: 180ms;
-}
-.dashboard-content.is-ready > :nth-child(n + 5) {
-  --entrance-delay: 240ms;
-}
-/* The content entrance handles chart visibility in the same sequence. */
-.dashboard-content .activity-bar {
-  animation: none;
-}
-@keyframes dashboard-enter {
+@keyframes dashboard-fade {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
+}
+/* The content fade handles chart visibility. */
+.dashboard-content .activity-bar {
+  animation: none;
 }
 
 .app .dashboard-overview {
@@ -177,7 +245,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-content.is-ready:not(.skip-entrance) > :not(.modal) {
+  .dashboard-content.is-ready:not(.skip-entrance) {
     animation: none;
   }
 }
@@ -190,27 +258,4 @@
   }
 }
 
-.fitpulse-transition-view {
-  view-transition-name: fitpulse-dashboard;
-}
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-group(root) {
-  animation-duration: 0s;
-}
-::view-transition-old(root) {
-  display: none;
-}
-::view-transition-new(root) {
-  animation: none;
-}
-::view-transition-group(fitpulse-dashboard) {
-  animation-duration: 180ms;
-  animation-timing-function: ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fitpulse-transition-view {
-    view-transition-name: none;
-  }
-}
+

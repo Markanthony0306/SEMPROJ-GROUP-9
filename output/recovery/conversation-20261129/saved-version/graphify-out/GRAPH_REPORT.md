@@ -143,7 +143,7 @@ Nodes (7): addMembershipDays(), availablePlan(), membershipStatus(), paymentMeth
 
 ### Community 17 - "Application Startup"
 Cohesion: 0.20
-Nodes (10): createFitPulseApp(), startReminders(), supabase, httpErrorHandler(), { app, port, host, accountSeedWorkflow, startReminders, startRockyAlerts }, serverReady, createEmailDelivery(), emailConfiguration() (+2 more)
+Nodes (10): createFitPulseApp(), startReminders(), supabase, httpErrorHandler(), { app, port, host, accountSeedWorkflow, startReminders, startPulsyAlerts }, serverReady, createEmailDelivery(), emailConfiguration() (+2 more)
 
 ### Community 18 - "Membership Reminder Delivery"
 Cohesion: 0.25
@@ -183,7 +183,7 @@ Nodes (3): createDependencies(), SupabaseDatabaseGateway, createAdminNotificatio
 
 ### Community 29 - "Membership Alert Scheduling"
 Cohesion: 0.52
-Nodes (5): manilaDay(), memberExpiryDue(), membershipAlertType(), startRockyMembershipAlerts(), check()
+Nodes (5): manilaDay(), memberExpiryDue(), membershipAlertType(), startPulsyMembershipAlerts(), check()
 
 ### Community 30 - "Admin Notification Inbox"
 Cohesion: 0.53

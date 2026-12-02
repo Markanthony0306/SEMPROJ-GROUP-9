@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import Spinner from './Spinner'
 
-export default function ProfileEmailChange({ email }) {
+export default function ProfileEmailChange({ email, showCurrentEmail = true }) {
   const { token } = useAuth()
   const [pending, setPending] = useState(false)
   const [status, setStatus] = useState(null)
@@ -37,7 +37,7 @@ export default function ProfileEmailChange({ email }) {
 
   return (
     <>
-      <p className="form-help">Signed in as {email}</p>
+      {showCurrentEmail && <p className="form-help">Signed in as {email}</p>}
       <details>
         <summary>Change email</summary>
         <form className="mf" onSubmit={submit} aria-busy={pending}>

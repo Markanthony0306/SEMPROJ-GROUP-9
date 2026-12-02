@@ -1,8 +1,8 @@
-export const CHART_CDN_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js'
+export const CHART_SCRIPT_URL = `${import.meta.env?.BASE_URL || '/'}vendor/chart.umd.min.js`
 
 let chartPromise
 
-// Share the download across cards and StrictMode mounts; allow retry after a failed request.
+// Serve charts with the app so blocked CDN requests cannot leave cards blank.
 export function loadChart() {
   if (window.Chart) return Promise.resolve(window.Chart)
   if (chartPromise) return chartPromise
@@ -17,7 +17,7 @@ export function loadChart() {
       reject(new Error('Chart.js could not load.'))
     }
     const timeout = setTimeout(fail, 15000)
-    script.src = CHART_CDN_URL
+    script.src = CHART_SCRIPT_URL
     script.async = true
     script.crossOrigin = 'anonymous'
     script.integrity = 'sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ'

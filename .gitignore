@@ -15,3 +15,4 @@ data.json
 supabase/.temp/
 # Downloaded, licensed OpenCV face models (see server/biometrics/README.md)
 server/biometrics/models/*.onnx
+server/biometrics/ocr-cache/

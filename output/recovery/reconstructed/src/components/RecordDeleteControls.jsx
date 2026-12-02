@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import Dialog from './Dialog'
 import { Icon } from './DashboardShell'
-import { RockyDeleteError } from './gorilla/GorillaAssistant'
+import { PulsyDeleteError } from './pulsy/PulsyAssistant'
 
 const CATEGORIES = {
   notifications: {
@@ -121,7 +121,7 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
       busy={busy}
       onClose={onClose}
     >
-      {error && <RockyDeleteError message={error} />}
+      {error && <PulsyDeleteError message={error} />}
       <form className="mf" onSubmit={remove}>
         <p className="modal-copy">
           {all ? (

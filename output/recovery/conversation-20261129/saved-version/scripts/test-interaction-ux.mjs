@@ -313,12 +313,12 @@ try {
           await page.locator('dialog').waitFor({ state: 'detached' })
         })
         await page.locator('.fitpulse-more-list').getByRole('button', { name: 'Settings' }).click()
-        await check(`${role} can hide Rocky and undo the preference`, async () => {
-          const preference = page.getByRole('checkbox', { name: 'Show Rocky' })
+        await check(`${role} can hide Pulsy and undo the preference`, async () => {
+          const preference = page.getByRole('checkbox', { name: 'Show Pulsy' })
           await preference.uncheck()
           const undo = page.getByRole('button', { name: 'Undo', exact: true })
           await undo.waitFor()
-          assert.equal(await page.getByRole('button', { name: 'Open Rocky’s notifications' }).count(), 0)
+          assert.equal(await page.getByRole('button', { name: 'Open Pulsy’s notifications' }).count(), 0)
           await page.screenshot({ path: resolve(output, `${role}-undo-390.png`) })
           await undo.click()
           assert.equal(await preference.isChecked(), true)

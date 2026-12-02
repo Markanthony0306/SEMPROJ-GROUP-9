@@ -432,7 +432,7 @@
   border-inline-start: 1px solid var(--line);
 }
 @media (min-width: 1025px) {
-  /* Reserve the lower right corner for Rocky's default resting position. */
+  /* Reserve the lower right corner for Pulsy's default resting position. */
   .pulse-bottom section:last-child .pulse-ring-group {
     padding-inline-end: clamp(44px, 5vw, 75px);
   }

@@ -19,7 +19,7 @@ const vite = await createServer({
   cacheDir: 'node_modules/.vite-ui-tests',
   optimizeDeps: { noDiscovery: true, include: [] },
   esbuild: { jsx: 'automatic' },
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   logLevel: 'error'
 })
 try {
@@ -85,11 +85,25 @@ try {
     const html = render(Component, { user: { role, name: 'Test Member' } }, role)
     // Authenticated pages have a static loading state and the dashboard owns its card states.
     assert.doesNotMatch(html, /dashboard-placeholders|heart-rate-loader/)
+    assert.ok(html.includes('aria-label="Profile options"'), 'The profile opens account options.')
+    assert.ok(!html.includes('>Sign out<') && !html.includes('>Log out<'), 'Log out is revealed through the profile, not a permanent navigation button.')
     if (role === 'admin') {
+      assert.match(html, /admin-reference-layout/, 'Admin pages use the supplied reference layout.')
+      assert.match(html, /Help Center/, 'Preferences includes the working Help Center.')
       assert.ok(html.includes(heading) && html.includes('Explore Reports') && html.includes('Add Member'))
       assert.ok(!html.includes('Retry analytics'))
       assert.ok(!html.includes('<span>Memberships</span>'))
+      assert.ok(html.includes('alt="FOCUS — a classical athlete statue"'), 'The motivation card shows accessible FOCUS artwork.')
+      assert.ok(html.includes('motivation-day.jpg'), 'Light mode uses the day artwork.')
+      assert.ok(!/pulse-mailbox|Motivation of the Day|pulse-quote|pulse-motion-toggle/.test(html), 'The mailbox and quote controls are removed.')
+      storage.set('fitpulse-theme', 'dark')
+      const darkHtml = render(Component, { user: { role, name: 'Test Member' } }, role)
+      assert.ok(darkHtml.includes('motivation-night.jpg'), 'Dark mode uses the night artwork.')
+      storage.set('fitpulse-theme', 'light')
     } else {
+      assert.ok(html.includes('admin-reference-layout'), 'Member pages share the latest reference design.')
+      assert.ok(html.includes('Member workspace'), 'Member pages keep their own workspace label.')
+      assert.ok(!html.includes('Admin workspace') && !html.includes('Create Account'), 'Member pages must not gain admin actions.')
       const chart = render(await load('components/ActivityChart'), {}, role)
       assert.ok(chart.includes(heading))
       assert.ok(chart.includes('7 days') && chart.includes('6 months'))
@@ -128,6 +142,30 @@ try {
   ])
     assert.ok(reports.includes(label), `Missing: ${label}`)
   console.log('PASS: Reports render category filters, source records, and accessible actions.')
+
+  const AdminSettingsSection = await load('components/admin/AdminSettingsSection')
+  const settings = render(AdminSettingsSection, {
+    currentUser: { name: 'Test Admin', email: 'admin@fixture.test' },
+    data: { settings: { gym: 'FitPulse Gym', remind: 7 } }
+  })
+  assert.match(settings, /Profile settings/)
+  assert.match(settings, /role="tablist"/)
+  assert.match(settings, /name="currentPassword"/)
+  assert.match(settings, /name="confirmPassword"/)
+  assert.match(settings, /Change email/, 'The secure email-change flow remains available.')
+  console.log('PASS: Settings keeps profile, password confirmation, and secure email controls.')
+
+  const HelpCenter = await load('components/HelpCenter')
+  const adminHelp = render(HelpCenter, { role: 'admin', onNavigate: () => {} })
+  assert.match(adminHelp, /Search help articles/)
+  assert.match(adminHelp, /Does recording a payment charge the member/)
+  const memberHelp = render(HelpCenter, { role: 'user', onNavigate: () => {} }, 'member')
+  assert.match(memberHelp, /How do I change my password/)
+  assert.doesNotMatch(memberHelp, /How do I create a member account/)
+  const staffHelp = render(HelpCenter, { role: 'staff', onNavigate: () => {} }, 'staff')
+  assert.doesNotMatch(staffHelp, /How do I create a member account/)
+  assert.match(staffHelp, /How do I record an entrance check-in/)
+  console.log('PASS: Help Center presents role-appropriate guidance.')
 
   const EquipmentCategorySelect = await load('components/EquipmentCategorySelect')
   const newEquipmentCategory = render(EquipmentCategorySelect)

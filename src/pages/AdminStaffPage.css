@@ -16,8 +16,22 @@
 .admin-app .g2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Reminder rows must size to their content, not stretch to fill the page.
+   This applies on both the desktop page body and the mobile content area. */
+.app .notification-columns {
+  align-items: start;
+}
+.app .notification-columns > .card {
+  align-self: start;
+}
+.app .notification-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
 .notification-list li {
   align-items: flex-start;
+  align-self: start;
   gap: 18px;
 }
 .notification-list .record-delete-button {
@@ -31,8 +45,15 @@
 }
 [data-theme='dark'] .admin-app {
   --admin-shadow: rgba(0, 0, 0, 0.3);
-  --admin-highlight: rgba(130, 180, 220, 0.08);
+  --admin-highlight: rgba(255, 255, 255, 0.05);
   --admin-inset: rgba(0, 0, 0, 0.2);
+}
+[data-theme='dark'] .admin-app .clay {
+  box-shadow:
+    5px 5px 12px var(--admin-shadow),
+    -2px -2px 6px var(--admin-highlight),
+    inset 1px 1px 3px var(--admin-highlight),
+    inset -2px -2px 4px var(--admin-inset);
 }
 .admin-app .clay {
   border: 1px solid var(--id);
@@ -185,6 +206,63 @@
 }
 .admin-app .record-section-heading h2 {
   margin: 0;
+}
+.app.admin-app .admin-page-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--dashboard-gap);
+}
+.app.admin-app .admin-page-body .card:has(> .data-table),
+.app.admin-app .admin-page-body .data-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: auto;
+  overflow: visible;
+}
+.admin-page-body .card:has(> .data-table) > :not(.data-table),
+.admin-page-body :is(.table-toolbar, .record-pagination) {
+  flex: 0 0 auto;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) {
+  height: auto;
+  min-height: 100dvh;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) main {
+  height: auto;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) :is(main, .dashboard-stage, #view, .admin-page-body) {
+  flex: 1 0 auto;
+}
+@media (min-width: 1025px) {
+  .app.admin-app.dashboard-page-fill:has(.data-table) main {
+    min-height: calc(100dvh - 2 * var(--dashboard-padding));
+  }
+}
+.app.admin-app .admin-page-body > .g2 {
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.app.admin-app .admin-page-body .card {
+  min-height: 0;
+  overflow: auto;
+}
+.app.admin-app .admin-page-body .notification-columns > .card {
+  display: flex;
+  flex-direction: column;
+}
+.admin-page-body .notification-columns .record-section-heading {
+  flex: 0 0 auto;
+}
+.admin-page-body .notification-list {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: auto;
 }
 .record-section-heading > div:first-child {
   min-width: 0;

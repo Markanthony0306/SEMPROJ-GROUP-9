@@ -1,6 +1,6 @@
 
 import { Router } from 'express'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 import { emitPayment } from '../services/fitPulseEvents.js'
 import { readEnrollmentTicket, consumeEnrollmentTicket, assertSameMember, validEmbedding } from '../services/identityProof.js'
 import { BiometricError } from '../services/biometricEngine.js'
@@ -143,7 +143,7 @@ export function memberRegistrationRoutes({
         }
         const notificationId = emitEvent?.(
           { to: 'admins' },
-          gorillaEvents.memberCreated(member.name, member.id)
+          pulsyEvents.memberCreated(member.name, member.id)
         )
 
         // 7. Return the original credentials and member details.

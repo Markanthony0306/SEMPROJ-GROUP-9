@@ -15,7 +15,7 @@ To import records from an older `server/data.json`, run `npm run migrate:json-da
 
 Apply `migrations/005_admin_notifications.sql` after migration 001 to enable private notification dismissals. Set the expiry window in **Settings → Gym Preferences**.
 
-Apply `migrations/029_rocky_notifications.sql` to persist Rocky's inbox and enable member expiry alerts. The admin analytics dashboard reads attendance, membership, revenue, and payment-method totals from the existing tables; it does not need another SQL migration.
+Apply `migrations/029_pulsy_notifications.sql` to persist Pulsy's inbox and enable member expiry alerts. The admin analytics dashboard reads attendance, membership, revenue, and payment-method totals from the existing tables; it does not need another SQL migration.
 
 Apply `migrations/030_member_name_parts.sql` and then `migrations/031_member_last_name.sql` after 029 to store `first_name` and `last_name` while keeping `users.name` as the combined display value. Migration 031 upgrades the earlier `surname` column/RPC name and should be applied before deploying the app version that sends `lastName`.
 

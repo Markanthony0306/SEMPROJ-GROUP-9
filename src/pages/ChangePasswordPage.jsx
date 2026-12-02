@@ -13,7 +13,7 @@ export default function ChangePasswordPage({ onSignOut }) {
         <PasswordChangeForm />
         {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
         <button className="btn ghost" type="button" onClick={onSignOut} disabled={signOutPending}>
-          {signOutPending ? 'Signing out…' : 'Sign out'}
+          {signOutPending ? 'Logging out…' : 'Log out'}
         </button>
       </section>
     </main>

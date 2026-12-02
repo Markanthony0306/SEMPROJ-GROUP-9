@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 import {
   authenticatePassword,
   PasswordAuthenticationError
@@ -25,7 +26,8 @@ export function accountRoutes({
   rateLimit,
   loadAccount,
   supabase,
-  createAuthClient
+  createAuthClient,
+  emitEvent
 }) {
   const router = Router()
 
@@ -57,6 +59,8 @@ export function accountRoutes({
         return res.status(401).json({ message: 'Your login could not be verified.' })
       const account = await loadAccount(req.params.id)
       await deletionWorkflow.execute({ account, manual: true })
+      // Pulsy reports system changes, including deletions staff need to know about.
+      emitEvent?.({ to: 'admins' }, pulsyEvents.memberDeleted(account?.name))
       return res.json({ message: 'Member account deleted.' })
     } catch (error) {
       if (error instanceof PasswordAuthenticationError || error.status)

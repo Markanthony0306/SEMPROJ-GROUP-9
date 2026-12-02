@@ -1,7 +1,7 @@
 import { AnalyticsRepository, readPages } from '../repositories/AnalyticsRepository.js'
 import { manilaDateKey, midnight, successful, centavos } from './AnalyticsService.js'
 import { membershipAlertType } from './membershipReminders.js'
-import { gorillaTitles } from '../../shared/gorillaEvents.js'
+import { pulsyTitles } from '../../shared/pulsyEvents.js'
 
 const DAY = 86400000
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
@@ -258,9 +258,9 @@ export class DashboardService {
           )
       },
       Equipment: async () => {
-        // Rocky records the condition at the time of the change, even if the item is later repaired.
+        // Pulsy records the condition at the time of the change, even if the item is later repaired.
         const rows = await this.period(
-          'rocky_notifications',
+          'pulsy_notifications',
           'sequence_id,event,created_at',
           'created_at',
           'sequence_id',
@@ -271,8 +271,8 @@ export class DashboardService {
         for (const row of rows) {
           const event = row.event
           if (
-            event?.title === gorillaTitles.equipmentBroken ||
-            (event?.title === gorillaTitles.equipmentUpdated && event.type === 'warning')
+            event?.title === pulsyTitles.equipmentBroken ||
+            (event?.title === pulsyTitles.equipmentUpdated && event.type === 'warning')
           )
             add('maintenance', row.sequence_id, row.created_at, event.message)
         }

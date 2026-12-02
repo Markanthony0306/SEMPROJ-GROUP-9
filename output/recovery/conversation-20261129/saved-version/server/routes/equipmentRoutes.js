@@ -1,5 +1,5 @@
 import { EQUIPMENT_CATEGORIES } from '../../shared/equipmentCategories.js'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 import { EquipmentService, EquipmentError } from '../services/EquipmentService.js'
 import { EquipmentRepository } from '../repositories/EquipmentRepository.js'
 import { EquipmentWorkflow } from '../services/EquipmentWorkflow.js'
@@ -20,17 +20,17 @@ export function registerEquipmentRoutes(app, { authenticate, requireRole, loadDa
     }),
     onSaved(equipment, previous, changes) {
       const notify = (alert) => emitEvent?.({ to: 'admins' }, alert)
-      if (!previous) return notify(gorillaEvents.equipmentAdded(equipment.name))
+      if (!previous) return notify(pulsyEvents.equipmentAdded(equipment.name))
       if (equipment.condition !== previous.condition) {
         if (equipment.condition === 'Out of Service')
-          return notify(gorillaEvents.equipmentBroken(equipment.name))
+          return notify(pulsyEvents.equipmentBroken(equipment.name))
         const type = equipment.condition === 'Needs Maintenance' ? 'warning' : 'success'
-        return notify(gorillaEvents.equipmentUpdated(equipment.name, `condition changed to ${equipment.condition}`, type))
+        return notify(pulsyEvents.equipmentUpdated(equipment.name, `condition changed to ${equipment.condition}`, type))
       }
       const detail = changes.inspected ? 'inspection completed'
         : changes.maintenanceNote !== undefined ? 'maintenance recorded'
           : `category changed to ${equipment.category}`
-      return notify(gorillaEvents.equipmentUpdated(equipment.name, detail))
+      return notify(pulsyEvents.equipmentUpdated(equipment.name, detail))
     }
   })
 

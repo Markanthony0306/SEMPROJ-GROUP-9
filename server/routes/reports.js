@@ -1,6 +1,7 @@
 
 import { Router } from 'express'
 import { emitPayment } from '../services/fitPulseEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 
 import {
   ReportService
@@ -119,6 +120,7 @@ export function reportRoutes({
         kind: req.params.kind,
         body: req.body
       })
+      emitEvent?.({ to: 'admins' }, pulsyEvents.deleted(req.params.kind, result.deleted))
 
       return res.json(result)
     })
@@ -133,6 +135,7 @@ export function reportRoutes({
         kind: req.params.kind,
         recordId: req.params.id
       })
+      emitEvent?.({ to: 'admins' }, pulsyEvents.deleted(req.params.kind))
 
       return res.json(result)
     })

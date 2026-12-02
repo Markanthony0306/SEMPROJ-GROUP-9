@@ -1,13 +1,15 @@
 # FitPulse offline ID and facial verification
 
-The current integration uses the **OCR HTTP API for ID text** and **face-api.js for facial detection and recognition**. `server/services/identityEngine.js` dispatches these operations separately. Python is used only for document framing, existing name/type validation and PDF rendering; facial operations do not start the Python worker.
+The current integration uses **Tesseract.js locally in the Node backend for ID text** and **face-api.js for facial detection and recognition**. The existing `/admin/identity/verify-id` and `/admin/identity/id-guidance` endpoints call `server/services/identityEngine.js`. Python still handles document framing, existing name/type validation and PDF rendering; facial operations do not start the Python worker.
 
 ## Current setup
 
-- Install the JavaScript dependencies with `npm install`. The pinned `face-api.js` and `sharp` dependencies use the existing models in `vendor/face-api.js/weights`.
-- Configure the server's `ID_PADDLE_OCR_URL` with the existing PaddleOCR-compatible HTTP endpoint. The saved local endpoint is `http://127.0.0.1:18080/ocr`; that API must be running separately. The client sends images in the PaddleOCR JSON format and validates the returned text/scores. The OCR URL is never read from a browser request.
+- Install the JavaScript dependencies with `npm install`. `tesseract.js` is pinned to version 7.0.0. The existing `face-api.js` and `sharp` dependencies use the models in `vendor/face-api.js/weights`.
+- The first scan downloads Tesseract's English language model and caches it in the ignored `server/biometrics/ocr-cache/` folder. Later scans can run offline with that cache. Allow the model download during setup; ID images and recognized text stay in local process memory and are never sent to an external OCR service.
+- `tesseractOcr.js` serializes scans through one reusable isolated worker, limits the queue to four requests, and enforces a two-minute timeout including queue time. A failed worker is stopped and the next scan can restart it; an idle worker is stopped after 30 seconds. Words below 50 percent OCR confidence are ignored. No external OCR service or OCR endpoint setting is required.
 - Set `FITPULSE_BIOMETRIC_PYTHON` to the document worker's interpreter, currently `.venv-id-ocr/Scripts/python.exe`. Its document paths require OpenCV, NumPy and PyMuPDF for PDFs. The API flow does not require a Tesseract executable or SFace/YuNet models.
 - Restart the Node API after installing dependencies or changing its environment.
+- Run `npm run check:id-ocr` to download/cache the English model and check real OCR using generated sample text and a blank image. This check uses no personal ID and does not test the camera or face matching.
 
 Existing SFace templates cannot be compared with face-api.js descriptors. Members with those templates must be re-enrolled: **Members → View member → Re-enroll face**. The existing consent, ID check and head-turn steps run again. This updates the existing account's face template without creating an account or payment.
 
@@ -15,19 +17,22 @@ The server stores a model identifier and template fingerprint in private-authori
 
 Live guidance is advisory; final ID details and face comparisons are verified by the backend. Keep member consent, protected endpoints, the existing email confirmation step and private service credentials.
 
-Sources: [face-api.js usage and model loading](https://github.com/justadudewhohacks/face-api.js#usage), [Supabase server-side Auth metadata updates](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid).
+OCR reads printed text; it does not establish that an ID is genuine. The existing server checks still compare the selected ID type, first/last name and portrait before issuing an enrollment ticket. PDF uploads are rendered by the existing Python document worker because Tesseract.js reads images, not PDFs directly.
+
+Sources: [Tesseract.js worker API](https://github.com/naptha/tesseract.js/blob/v7.0.0/docs/api.md), [Tesseract.js PDF limitations](https://github.com/naptha/tesseract.js/blob/v7.0.0/docs/faq.md), [face-api.js usage and model loading](https://github.com/justadudewhohacks/face-api.js#usage), [Supabase server-side Auth metadata updates](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid).
 
 ## Repair verification — 29 November 2026
+
+Historical checks below describe the earlier face-api.js migration. Use the current setup above for ID text recognition.
 
 - Installed `face-api.js@0.22.2` and `sharp@0.35.5`; restored the missing local Python interpreter and document dependencies. The local environment is excluded from Git.
 - The real face-api.js detector, landmarks and recognition network produced a finite 128-value descriptor from a bundled test fixture. Facial guidance also ran with an intentionally invalid Python interpreter path.
 - Passed 61 connected JavaScript API tests, 18 document-worker tests, component render checks, the production build, and isolated browser checks including the re-enrollment form. Tests cover legacy-template blocking, proof replay/expiry, concurrent submissions, Auth failure and a database failure after staging.
 - Existing account/template records were preserved. Real Auth/database re-enrollment writes and a user's camera/ID were not exercised; those checks used fixtures.
-- The saved OCR service returned `ECONNREFUSED` at `127.0.0.1:18080`. A real ID check still requires that PaddleOCR-compatible API to be started, or the correct provider/endpoint to be configured. No Tesseract installer completed.
 - Patched the old TensorFlow dependency's `node-fetch` to compatible version 2.7.0 through an npm override. Existing unrelated advisories remain in `body-parser`, `nodemailer`, and `qs`; no forced framework/library upgrades were performed. See the [node-fetch advisory](https://github.com/advisories/GHSA-r683-j2x4-v87g).
 
 Primary changes: `server/services/identityEngine.js` dispatches the providers;
-`faceApiEngine.js` verifies faces; `paddleOcr.js` calls the ID reader;
+`faceApiEngine.js` verifies faces; `tesseractOcr.js` reads ID text locally;
 `faceTemplate.js` binds the model marker to the stored template. The existing
 identity/login/registration routes enforce those results. `identityProof.js`
 reserves a re-enrollment proof during a save, preventing overlapping requests

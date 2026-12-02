@@ -35,7 +35,7 @@ export function registerApiRoutes(app, dependencies, config) {
   const { jwtSecret, clientUrl } = config
   const { emitEvent } = events
 
-  // Rocky's stream is scoped separately from ordinary API sessions.
+  // Pulsy's stream is scoped separately from ordinary API sessions.
   app.use('/api', eventRoutes({ authenticate, authenticateEventStream, events, jwtSecret, supabase }))
 
   app.use('/api', accountRoutes({

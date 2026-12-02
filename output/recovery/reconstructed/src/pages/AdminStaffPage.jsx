@@ -12,7 +12,7 @@ import AdminReports from '../components/AdminReports'
 import AdminNotifications from '../components/AdminNotifications'
 import { membershipState, reminderMembers } from '../utils/membership'
 import AdminStaffDialogs from '../components/admin/AdminStaffDialogs'
-import { gorillaEvents, useGorilla } from '../components/gorilla/GorillaAssistant'
+import { pulsyEvents, usePulsy } from '../components/pulsy/PulsyAssistant'
 import { MobileActivities, MobileMembers } from '../components/mobile/MobileScreens'
 import { activityRows, useReminderActivity } from '../components/mobile/activity'
 import useIsMobile from '../components/mobile/useIsMobile'
@@ -27,7 +27,7 @@ const planOptionLabel = (plan) => {
 }
 export default function AdminStaffPage({ user, onSignOut, startMemberCreation = false }) {
   const { token } = useAuth()
-  const { notify, latestEvent } = useGorilla() || {}
+  const { notify, latestEvent } = usePulsy() || {}
   const mobile = useIsMobile()
   const [currentUser, setCurrentUser] = useState(user)
   const [section, setSection] = useState('Analytics')
@@ -288,7 +288,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
         setModal({ kind: 'credentials', member: result.member, temporaryPassword: result.temporaryPassword })
         // The matching SSE ID keeps the creator's confirmation and live event to one alert.
         if (result.notificationId)
-          notify?.(gorillaEvents.memberCreated(result.member.name, result.member.id), result.notificationId)
+          notify?.(pulsyEvents.memberCreated(result.member.name, result.member.id), result.notificationId)
       }
     )
   }

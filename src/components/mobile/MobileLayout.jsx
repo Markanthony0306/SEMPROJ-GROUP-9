@@ -10,11 +10,13 @@ const ADMIN_MORE = [
   ['Equipment', 'Equipment monitoring', 'dumbbell'],
   ['Reports', 'Reports', 'file'],
   ['Notifications', 'Email reminders', 'mail'],
-  ['Settings', 'Settings', 'sliders']
+  ['Settings', 'Settings', 'sliders'],
+  ['Help Center', 'Help Center', 'help']
 ]
 const MEMBER_MORE = [
   ['Notifications', 'Notifications', 'bell'],
-  ['Settings', 'Settings', 'sliders']
+  ['Settings', 'Settings', 'sliders'],
+  ['Help Center', 'Help Center', 'help']
 ]
 const activitySections = ['Activities', 'Attendance', 'Payments']
 
@@ -22,7 +24,6 @@ const activitySections = ['Activities', 'Attendance', 'Payments']
 export default function MobileLayout({
   activeSection,
   onSectionChange,
-  onConfirmSignOut,
   onCreateMember,
   role,
   className,
@@ -92,12 +93,6 @@ export default function MobileLayout({
                   aria-checked={dark}
                   trailing={dark ? 'On' : 'Off'}
                   onClick={toggle}
-                />
-                <MoreRow
-                  icon={<Icon name="out" />}
-                  label="Sign out"
-                  trailing=""
-                  onClick={onConfirmSignOut}
                 />
               </div>
             ) : (

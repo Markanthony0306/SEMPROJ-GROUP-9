@@ -17,6 +17,17 @@ const PROGRESS = ['details', 'id', 'face', 'closeup']
 
 const EMPTY_DETAILS = { firstName: '', lastName: '', email: '', phone: '', plan: '' }
 const MAX_UPLOAD_BYTES = 4_000_000
+// HTML email validity with the API's required dotted domain: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address
+const MEMBER_EMAIL_PATTERN = /^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
+
+export function isMemberDetailsReady(details, plans, reEnrolling = false) {
+  return Boolean(
+    normalizeNamePart(details.firstName) && normalizeNamePart(details.lastName) &&
+    composeMemberName(details.firstName, details.lastName).length <= 100 &&
+    MEMBER_EMAIL_PATTERN.test(details.email.trim()) &&
+    (reEnrolling || (details.plan.trim() && details.plan.trim().length <= 100 && plans.some(plan => plan.plan_name === details.plan)))
+  )
+}
 
 function readIdentityFile(file, format) {
   if (!file) return Promise.resolve(null)
@@ -62,6 +73,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const requiresBackSide = idType && idType !== 'passport'
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
+  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member))
 
   function moveTo(next) {
     setLocalError('')
@@ -98,6 +110,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
 
   function submitDetails(event) {
     event.preventDefault()
+    if (busy) return
     const { firstName, lastName } = details
     const missingName = !normalizeNamePart(firstName) ? 'firstName' : !normalizeNamePart(lastName) ? 'lastName' : ''
     if (missingName) {
@@ -109,6 +122,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       setLocalError('First name and last name must total 100 characters or fewer.')
       return
     }
+    if (!detailsReady) return
     setDetails(current => ({
       ...current,
       firstName: normalizeNamePart(current.firstName),
@@ -333,7 +347,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           </details>}
           <div className="fp-verification-footer">
             <button className="btn ghost" type="button" onClick={onClose}>Cancel</button>
-            <button className="btn" type="submit">Continue to ID check</button>
+            <button className="btn" type="submit" disabled={busy || !detailsReady}>Continue to ID check</button>
           </div>
         </form>
       )}
@@ -360,7 +374,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           </details>
           <div className="fp-verification-footer">
             <button className="btn ghost" type="button" onClick={goBack}>Back</button>
-            <button className="btn" type="submit">Continue to capture</button>
+            <button className="btn" type="submit" disabled={busy || !idType || !consent}>Continue to capture</button>
           </div>
         </form>
       )}
@@ -423,7 +437,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           <div className="fp-verification-footer">
             {idInputMode === 'upload' && !uploadReady && <p>{requiresBackSide ? 'Upload both sides or one PDF.' : 'Upload the passport photo page or one PDF.'}</p>}
             <button className="btn ghost" type="button" disabled={busy} onClick={goBack}>Back</button>
-            <button className="btn" type="button" disabled={busy} onClick={() => { if (validateIdInputs()) verifyId(idFront, idBack, idPdf) }}>
+            <button className="btn" type="button" disabled={busy || !uploadReady} onClick={() => { if (!busy && validateIdInputs()) verifyId(idFront, idBack, idPdf) }}>
               {busy ? 'Checking ID…' : 'Verify ID and continue'}
             </button>
           </div>

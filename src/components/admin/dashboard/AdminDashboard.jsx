@@ -3,9 +3,9 @@ import { displayDate, displayDateTime } from '../../../utils/displayDate'
 import useDashboardData from './useDashboardData'
 import { GrowthChart, PaymentsChart, QrChart, WeeklyChart } from './DashboardCharts'
 import { Icon } from '../../DashboardShell'
-import motivationGarden from '../../../assets/motivation-garden.gif'
-import motivationStill from '../../../assets/motivation-garden-still.png'
-import timelineMailbox from '../../../assets/timeline-mailbox.svg'
+import { useTheme } from '../../brand/useTheme'
+import motivationDay from '../../../assets/motivation-day.jpg'
+import motivationNight from '../../../assets/motivation-night.jpg'
 import './dashboard.css'
 
 function CardData({ state, children }) {
@@ -65,45 +65,11 @@ function Timeline({ events, partial, userId }) {
   )
 }
 
-function Motivation({ state }) {
-  const [paused, setPaused] = useState(false)
+function Motivation() {
+  const { dark } = useTheme()
   return (
-    <section className="pulse-card pulse-motivation" data-paused={paused}>
-      <picture className="pulse-motivation-background" aria-hidden="true">
-        <source media="(prefers-reduced-motion: reduce)" srcSet={motivationStill} />
-        <img src={paused ? motivationStill : motivationGarden} alt="" />
-      </picture>
-      <div className="pulse-motivation-heading">
-        <h2>Motivation of the Day</h2>
-        <button
-          className="pulse-motion-toggle"
-          type="button"
-          aria-label={paused ? 'Play motivation animation' : 'Pause motivation animation'}
-          aria-pressed={paused}
-          onClick={() => setPaused((value) => !value)}
-        >
-          <Icon name={paused ? 'play' : 'pause'} size={16} />
-        </button>
-      </div>
-      <CardData state={state}>
-        {(quote) => (
-          <div className="pulse-quote">
-            <blockquote>
-              <div className="pulse-quote-marquee" key={quote.text}>
-                <div className="pulse-quote-track">
-                  <span>“{quote.text}”</span>
-                  <span aria-hidden="true">“{quote.text}”</span>
-                </div>
-              </div>
-              <footer>
-                <a href={quote.source} target="_blank" rel="noreferrer">
-                  {quote.author}
-                </a>
-              </footer>
-            </blockquote>
-          </div>
-        )}
-      </CardData>
+    <section className="pulse-card pulse-motivation" aria-label="Motivation">
+      <img src={dark ? motivationNight : motivationDay} alt="FOCUS — a classical athlete statue" />
     </section>
   )
 }
@@ -148,7 +114,6 @@ export default function AdminDashboard({
               )}
             </CardData>
           </div>
-          <img className="pulse-mailbox" src={timelineMailbox} alt="" width="240" height="200" />
           <div className="pulse-actions">
             <button className="btn" type="button" onClick={onCreateMember}>
               <Icon name="user-plus" size={18} />
@@ -161,7 +126,7 @@ export default function AdminDashboard({
           </div>
         </section>
         <div className="pulse-top">
-          <Motivation state={cards.motivation} />
+          <Motivation />
           <section className="pulse-card pulse-qr">
             <h2>QR Attendance</h2>
             <small>This month</small>

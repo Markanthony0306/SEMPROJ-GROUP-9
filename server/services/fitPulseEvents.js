@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents, pulsyTitles } from '../../shared/pulsyEvents.js'
 
 export const isEventStaff = (role) => role === 'admin' || role === 'staff'
 
@@ -38,8 +38,12 @@ export function createFitPulseEvents(supabase, validateEventSession) {
 
   async function broadcast(to, event, id) {
     const frame = `id: ${id}\ndata: ${JSON.stringify(event)}\n\n`
+    // A payment belongs to its member only. Never deliver one to staff, even if
+    // a caller targets the admin stream directly.
     const recipients = [...clients].filter(({ user }) =>
-      to === 'admins' ? isEventStaff(user.role) : user.id === to?.userId
+      event.title === pulsyTitles.payment && isEventStaff(user.role)
+        ? false
+        : to === 'admins' ? isEventStaff(user.role) : user.id === to?.userId
     )
     await Promise.all(recipients.map(async (client) => {
       if (!await validate(client)) return
@@ -51,14 +55,17 @@ export function createFitPulseEvents(supabase, validateEventSession) {
     }))
   }
 
-  async function emitEvent({ to }, { type, title, message, target }, id = randomUUID(), durableOnly = false) {
-    const event = { type, title, message, target }
+  async function emitEvent({ to }, { type, title, message, target, membershipEnd }, id = randomUUID(), durableOnly = false) {
+    const event = {
+      type, title, message, target,
+      ...(membershipEnd ? { membershipEnd } : {})
+    }
     if (!supabase) {
       await broadcast(to, event, id)
       return id
     }
     try {
-      const { data: receivedAt, error } = await supabase.rpc('insert_rocky_notification', {
+      const { data: receivedAt, error } = await supabase.rpc('insert_pulsy_notification', {
         p_id: id, p_staff: to === 'admins', p_user: to?.userId ?? null, p_event: event
       })
       if (error) throw error
@@ -67,7 +74,7 @@ export function createFitPulseEvents(supabase, validateEventSession) {
       // Deliver ordinary events live if the inbox is unavailable. Scheduled
       // alerts need a saved deduplication key and can retry on the next tick.
       if (durableOnly) throw error
-      console.error('Rocky could not save a notification:', error.code || 'DATABASE_ERROR')
+      console.error('Pulsy could not save a notification:', error.code || 'DATABASE_ERROR')
       await broadcast(to, event, id)
     }
     return id
@@ -76,8 +83,7 @@ export function createFitPulseEvents(supabase, validateEventSession) {
   return { subscribe, emitEvent, disconnectSession }
 }
 
-export function emitPayment(emitEvent, { memberId, memberName, amount, method }) {
+export function emitPayment(emitEvent, { memberId, amount, method }) {
   if (!emitEvent) return
-  emitEvent({ to: 'admins' }, gorillaEvents.payment(memberName, amount, method))
-  emitEvent({ to: { userId: memberId } }, gorillaEvents.payment(null, amount, method))
+  emitEvent({ to: { userId: memberId } }, pulsyEvents.payment(null, amount, method))
 }

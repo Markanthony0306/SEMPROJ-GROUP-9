@@ -56,10 +56,12 @@ export function IconTooltips() {
   useEffect(() => {
     let active;
     let description;
+    let nativeTitle;
     function restoreDescription() {
       if (!active) return;
       if (description === null) active.removeAttribute("aria-describedby");
       else active.setAttribute("aria-describedby", description);
+      if (nativeTitle !== null) active.setAttribute("title", nativeTitle);
       active = null;
     }
     function hide() {
@@ -67,15 +69,24 @@ export function IconTooltips() {
       setTooltip(null);
     }
     function show(control, icon) {
-      if (!control || control.disabled || !icon) return;
+      if (
+        !control || control.disabled || !icon ||
+        (control.closest("#fitpulse-sidebar, .fitpulse-bottom-nav, .fitpulse-more-list") &&
+          !control.matches(".sidebar-theme-toggle, [role='switch']"))
+      ) {
+        hide();
+        return;
+      }
+      restoreDescription();
       const text =
         control.getAttribute("aria-label") ||
         control.title ||
         control.textContent.trim();
       if (!text) return;
-      restoreDescription();
       active = control;
       description = control.getAttribute("aria-describedby");
+      nativeTitle = control.getAttribute("title");
+      control.removeAttribute("title");
       control.setAttribute(
         "aria-describedby",
         [description, id].filter(Boolean).join(" "),

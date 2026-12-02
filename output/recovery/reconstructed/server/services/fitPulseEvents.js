@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { gorillaEvents } from '../../shared/gorillaEvents.js'
+import { pulsyEvents } from '../../shared/pulsyEvents.js'
 
 export const isEventStaff = (role) => role === 'admin' || role === 'staff'
 
@@ -58,7 +58,7 @@ export function createFitPulseEvents(supabase, validateEventSession) {
       return id
     }
     try {
-      const { data: receivedAt, error } = await supabase.rpc('insert_rocky_notification', {
+      const { data: receivedAt, error } = await supabase.rpc('insert_pulsy_notification', {
         p_id: id, p_staff: to === 'admins', p_user: to?.userId ?? null, p_event: event
       })
       if (error) throw error
@@ -67,7 +67,7 @@ export function createFitPulseEvents(supabase, validateEventSession) {
       // Deliver ordinary events live if the inbox is unavailable. Scheduled
       // alerts need a saved deduplication key and can retry on the next tick.
       if (durableOnly) throw error
-      console.error('Rocky could not save a notification:', error.code || 'DATABASE_ERROR')
+      console.error('Pulsy could not save a notification:', error.code || 'DATABASE_ERROR')
       await broadcast(to, event, id)
     }
     return id
@@ -78,6 +78,6 @@ export function createFitPulseEvents(supabase, validateEventSession) {
 
 export function emitPayment(emitEvent, { memberId, memberName, amount, method }) {
   if (!emitEvent) return
-  emitEvent({ to: 'admins' }, gorillaEvents.payment(memberName, amount, method))
-  emitEvent({ to: { userId: memberId } }, gorillaEvents.payment(null, amount, method))
+  emitEvent({ to: 'admins' }, pulsyEvents.payment(memberName, amount, method))
+  emitEvent({ to: { userId: memberId } }, pulsyEvents.payment(null, amount, method))
 }
