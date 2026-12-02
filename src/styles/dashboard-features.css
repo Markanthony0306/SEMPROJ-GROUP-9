@@ -324,9 +324,9 @@
   display: grid;
   justify-items: center;
   gap: 9px;
-  width: min(280px, 100%);
+  width: min(344px, 100%);
   margin: 0 auto;
-  padding: 15px 14px 16px;
+  padding: 10px 4px 14px;
   border-radius: 18px;
   background: #fff;
   color: #1c2130;
@@ -349,7 +349,7 @@
   white-space: nowrap;
 }
 .app .member-qr-image {
-  width: min(210px, 100%);
+  width: min(316px, 100%);
   height: auto;
   background: #fff;
   border-radius: 12px;

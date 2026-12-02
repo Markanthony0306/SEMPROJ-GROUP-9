@@ -1,5 +1,6 @@
 
 import { AttendanceError } from '../services/AttendanceService.js'
+import { createHash } from 'node:crypto'
 
 export class AttendanceRepository {
   constructor({ supabase, loadAccount }) {
@@ -10,6 +11,21 @@ export class AttendanceRepository {
   // STEP 1: Retrieve the member account.
   async findMember(memberId) {
     return this.loadAccount(memberId)
+  }
+
+  async findQrReference(token) {
+    const tokenHash = createHash('sha256').update(token).digest('hex')
+    try {
+      const { data, error } = await this.supabase
+        .from('fitpulse_qr_references')
+        .select('member_id, qr_token_id, issued_at, expires_at, membership_start, membership_end, auth_version')
+        .eq('token_hash', tokenHash)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    } catch {
+      throw new AttendanceError('CHECK_IN_UNAVAILABLE', 'Attendance storage is unavailable. Please try again.', 503)
+    }
   }
 
   // STEP 2: Record the check-in using PostgreSQL RPC.

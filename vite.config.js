@@ -7,6 +7,9 @@ export default defineConfig(({ mode }) => {
     base: process.env.BASE_PATH || '/',
     plugins: [react()],
     server: {
+      port: 5173,
+      strictPort: true,
+      allowedHosts: ['tacky-diffusive-plank.ngrok-free.dev'],
       proxy,
       fs: {
         deny: [

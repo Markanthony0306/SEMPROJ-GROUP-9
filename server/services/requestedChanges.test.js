@@ -5,12 +5,91 @@ import { AttendanceWorkflow } from './AttendanceWorkflow.js'
 import { MemberDeletionWorkflow } from './MemberDeletionWorkflow.js'
 import { MemberDeletionService } from './MemberDeletionService.js'
 import { accountRoutes } from '../routes/accounts.js'
+import { AttendanceRepository } from '../repositories/AttendanceRepository.js'
+import jwt from 'jsonwebtoken'
 
 test('attendance only succeeds when storage confirms a record', () => {
   const service = new AttendanceService({ qrSecret: 'test' })
   assert.equal(service.formatResult({ result_code: 'CHECK_IN_RECORDED', attendance_id: 'one' }, { name: 'Member' }).status, 201)
   assert.throws(() => service.formatResult({ result_code: 'UNKNOWN' }, { name: 'Member' }), { code: 'CHECK_IN_UNAVAILABLE' })
   assert.throws(() => service.formatResult({ result_code: 'CHECK_IN_RECORDED' }, { name: 'Member' }), { code: 'CHECK_IN_UNAVAILABLE' })
+})
+
+test('member QR payload is a short opaque reference with the same two-minute claims', () => {
+  const service = new AttendanceService({ qrSecret: 'test' })
+  const now = Date.UTC(2026, 0, 1)
+  const { token, claims, expiresAt } = service.issueQr({
+    id: '12345678-1234-4234-8234-123456789abc', role: 'member', status: 'active',
+    membershipStart: new Date(now - 86_400_000).toISOString(),
+    membershipEnd: new Date(now + 30 * 86_400_000).toISOString(), authVersion: 2
+  }, now)
+  assert.equal(token.length, 22)
+  assert.equal(service.isOpaqueQr(token), true)
+  assert.equal(claims.exp - claims.iat, 120)
+  assert.equal(expiresAt, claims.exp * 1000)
+  assert.equal(service.verifyQrReference({
+    member_id: claims.sub, qr_token_id: claims.jti,
+    issued_at: new Date(claims.iat * 1000).toISOString(),
+    expires_at: new Date(claims.exp * 1000).toISOString(),
+    membership_start: new Date(claims.ms).toISOString(),
+    membership_end: new Date(claims.me).toISOString(), auth_version: claims.av
+  }, now).jti, claims.jti)
+})
+
+test('legacy signed member QR remains valid during rollout', () => {
+  const service = new AttendanceService({ qrSecret: 'test' })
+  const now = Date.UTC(2026, 0, 1)
+  const issuedAt = Math.floor(now / 1000)
+  const jti = '12345678-1234-4234-8234-123456789abc'
+  const token = jwt.sign({
+    sub: 'member', jti, iat: issuedAt, exp: issuedAt + 120,
+    ms: now - 86_400_000, me: now + 30 * 86_400_000, av: 2
+  }, 'test', {
+    algorithm: 'HS256', issuer: 'fitpulse-member-pass', audience: 'fitpulse-scanner'
+  })
+
+  assert.equal(service.verifyQr(token, now).jti, jti)
+})
+
+test('short QR reference lookup hashes the code before querying storage', async () => {
+  const { createHash } = await import('node:crypto')
+  const token = 'abcdefghijklmnopqrstuv'
+  let tableName
+  let lookupHash
+  const row = { member_id: 'member' }
+  const query = {
+    select() { return this },
+    eq(field, value) { assert.equal(field, 'token_hash'); lookupHash = value; return this },
+    async maybeSingle() { return { data: row, error: null } }
+  }
+  const repository = new AttendanceRepository({
+    supabase: { from(name) { tableName = name; return query } },
+    loadAccount: async () => null
+  })
+
+  assert.equal(await repository.findQrReference(token), row)
+  assert.equal(tableName, 'fitpulse_qr_references')
+  assert.equal(lookupHash, createHash('sha256').update(token).digest('hex'))
+})
+
+test('opaque QR check-in resolves its reference before repeating existing membership checks', async () => {
+  const calls = []
+  const claims = { sub: 'member', jti: 'qr' }
+  const workflow = new AttendanceWorkflow({
+    service: {
+      validateScan() {}, isOpaqueQr: () => true,
+      verifyQrReference: (record) => { calls.push(['resolve', record]); return claims },
+      validateMembership: (member) => calls.push(['membership', member.id]),
+      formatResult: () => ({ status: 201, body: { allowed: true } })
+    },
+    repository: {
+      findQrReference: async (token) => { calls.push(['lookup', token]); return { member_id: 'member' } },
+      findMember: async (id) => ({ id }),
+      recordCheckIn: async () => ({})
+    }
+  })
+  assert.equal((await workflow.execute({ qrToken: 'abcdefghijklmnopqrstuv' })).body.allowed, true)
+  assert.deepEqual(calls.map(([name]) => name), ['lookup', 'resolve', 'membership'])
 })
 
 test('a notification failure cannot hide a saved attendance record', async () => {

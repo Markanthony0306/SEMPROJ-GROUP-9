@@ -49,16 +49,32 @@ export function scannerRoutes({ loadAccount, authenticate, requireRole, rateLimi
     res.set('Cache-Control', 'no-store')
     const member = await loadAccount(req.user.id)
     try {
-      const { token: qrToken, expiresAt } = attendanceService.issueQr(member)
+      const { token: qrToken, claims, expiresAt } = attendanceService.issueQr(member)
       const image = await QRCode.toDataURL(qrToken, {
-        errorCorrectionLevel: 'M',
+        errorCorrectionLevel: 'L',
         margin: 4,
-        width: 360,
+        // Render a large, crisp image while the short payload keeps its QR modules sparse.
+        width: 800,
         color: {
           dark: '#003049FF',
           light: '#FFFFFFFF'
         }
       })
+      try {
+        const { error: storeError } = await supabase.rpc('issue_fitpulse_qr_reference', {
+          p_token_hash: crypto.createHash('sha256').update(qrToken).digest('hex'),
+          p_member_id: claims.sub,
+          p_qr_token_id: claims.jti,
+          p_issued_at: new Date(claims.iat * 1000).toISOString(),
+          p_expires_at: new Date(claims.exp * 1000).toISOString(),
+          p_membership_start: new Date(claims.ms).toISOString(),
+          p_membership_end: new Date(claims.me).toISOString(),
+          p_auth_version: claims.av
+        })
+        if (storeError) throw storeError
+      } catch {
+        throw new AttendanceError('QR_UNAVAILABLE', 'Could not create a QR pass. Please try again.', 503)
+      }
       return res.json({ image, qrToken, expiresAt })
     } catch (error) {
       if (!(error instanceof AttendanceError)) throw error

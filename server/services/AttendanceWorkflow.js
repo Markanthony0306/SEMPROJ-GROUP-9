@@ -21,7 +21,9 @@ export class AttendanceWorkflow {
     })
 
     // STEP 2: Verify QR token authenticity.
-    const claims = this.service.verifyQr(qrToken)
+    const claims = this.service.isOpaqueQr?.(qrToken)
+      ? this.service.verifyQrReference(await this.repository.findQrReference(qrToken))
+      : this.service.verifyQr(qrToken)
 
     // STEP 3: Retrieve the member.
     const member =
