@@ -13,10 +13,11 @@ const embedding = Array.from({ length: 128 }, (_, n) => n === 0 ? 1 : 0)
 const frames = { right: image, left: image, front: image }
 const motion = { right: { neutral: image, turned: image }, left: { neutral: image, turned: image } }
 
-function setup({ faceTemplate = embedding, role = 'admin' } = {}) {
+function setup({ faceTemplate = embedding, role = 'admin', verificationSaveError = null } = {}) {
   const app = express()
   app.use(express.json({ limit: '1mb' }))
   const called = []
+  const persisted = []
   const dependencies = {
     jwtSecret: secret,
     authenticate(req, res, next) { req.user = { id: actorId, role }; next() },
@@ -25,13 +26,22 @@ function setup({ faceTemplate = embedding, role = 'admin' } = {}) {
     loadAccount: async id => id === memberId ? { id, role: 'user', status: 'active', authVersion: 0 } : null,
     createSession: () => ({ user: { id: memberId }, token: 'session-token' }),
     supabase: { from: table => {
+      if (table === 'users') return {
+        update(fields) {
+          persisted.push(fields)
+          return {
+            eq() { return this },
+            select() { return { maybeSingle: async () => ({ data: verificationSaveError ? null : { id: memberId }, error: verificationSaveError }) } }
+          }
+        }
+      }
       assert.equal(table, 'fitpulse_face_templates')
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: faceTemplate ? { embedding: faceTemplate } : null, error: null }) }) }) }
     } },
     async engine(input) { called.push(input); return { ok: true, embedding } }
   }
   app.use('/api', identityVerificationRoutes(dependencies))
-  return { app, called }
+  return { app, called, persisted }
 }
 
 async function post(app, endpoint, body) {
@@ -65,7 +75,7 @@ test('ID and facial scans issue verified enrollment proof tied to member details
 })
 
 test('member face-login challenge is required for a session, not a caller-supplied flag', async () => {
-  const { app, called } = setup()
+  const { app, called, persisted } = setup()
   const challenge = issueProof({ purpose: 'face_login', memberId, authVersion: 0, termsVersion: MEMBER_TERMS_VERSION }, secret)
   const noFrames = await post(app, '/auth/face-login', { challenge, frames: {} })
   assert.equal(noFrames.status, 400)
@@ -73,9 +83,29 @@ test('member face-login challenge is required for a session, not a caller-suppli
   const valid = await post(app, '/auth/face-login', { challenge, frames, motion })
   assert.equal(valid.status, 200)
   assert.equal(valid.data.token, 'session-token')
+  assert.equal(persisted.length, 1)
+  assert.ok(Number.isFinite(Date.parse(persisted[0].face_verified_at)))
   assert.equal(called.length, 1)
   const replay = await post(app, '/auth/face-login', { challenge, frames, motion })
   assert.equal(replay.status, 403)
+})
+
+test('face login does not create a session if the verification timestamp cannot be saved', async () => {
+  const { app, called } = setup({ verificationSaveError: { code: 'DB_DOWN' } })
+  const challenge = issueProof({ purpose: 'face_login', memberId, authVersion: 0, termsVersion: MEMBER_TERMS_VERSION }, secret)
+  const result = await post(app, '/auth/face-login', { challenge, frames, motion })
+  assert.equal(result.status, 503)
+  assert.equal(result.data.code, 'FACE_VERIFICATION_SAVE_FAILED')
+  assert.equal(result.data.token, undefined)
+  assert.equal(called.length, 1)
+})
+
+test('face login remains available before the cadence migration, but cannot yet cache the 14-day window', async () => {
+  const { app } = setup({ verificationSaveError: { code: '42703', message: 'column users.face_verified_at does not exist' } })
+  const challenge = issueProof({ purpose: 'face_login', memberId, authVersion: 0, termsVersion: MEMBER_TERMS_VERSION }, secret)
+  const result = await post(app, '/auth/face-login', { challenge, frames, motion })
+  assert.equal(result.status, 200)
+  assert.equal(result.data.token, 'session-token')
 })
 
 test('face login refuses accounts without an enrolled template', async () => {

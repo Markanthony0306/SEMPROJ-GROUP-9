@@ -6,28 +6,6 @@ import { membershipState } from '../../utils/membership'
 export default function AdminDashboardSection({ currentUser, setModal, setSection, members, active, data, today, money, revenue, loading, expiredMembers, renewals, reminderList, date }) {
   return (
       <>
-        <section className="card clay illustrated-heading dashboard-overview">
-          <div>
-            <span className="dashboard-eyebrow">YOUR GYM, AT A GLANCE</span>
-            <h2>Let’s keep the momentum going.</h2>
-            <p>
-              Welcome back, {currentUser?.name?.split(' ')[0] || 'coach'}. Here’s how your community
-              is moving.
-            </p>
-            <div className="dashboard-quick-actions">
-              {currentUser?.role === 'admin' && (
-                <button className="btn" type="button" onClick={() => setModal({ kind: 'create' })}>
-                  <Icon name="users" size={16} />
-                  Add a member
-                </button>
-              )}
-              <button className="btn ghost" type="button" onClick={() => setSection('Reports')}>
-                <Icon name="chart" size={16} />
-                Explore reports
-              </button>
-            </div>
-          </div>
-        </section>
         {currentUser?.role === 'admin' ? (
           <AdminAnalytics refreshKey={data} />
         ) : (
@@ -109,7 +87,7 @@ export default function AdminDashboardSection({ currentUser, setModal, setSectio
                       </small>
                     </div>
                     <button
-                      className="btn ghost"
+                      className="btn"
                       type="button"
                       onClick={() => setModal({ kind: 'renew', member })}
                     >

@@ -1,5 +1,6 @@
-import { Children, cloneElement, isValidElement, useId, useMemo, useState } from 'react'
+import { Children, cloneElement, isValidElement, useContext, useId, useMemo, useState } from 'react'
 import RecordPagination, { useRecordPage } from './RecordPagination'
+import { DashboardDataContext } from './DashboardDataContext'
 
 function textContent(node) {
   if (node === null || node === undefined || typeof node === 'boolean') return ''
@@ -10,23 +11,18 @@ function textContent(node) {
   return ''
 }
 
-function sortContent(node) {
-  if (isValidElement(node) && node.props['data-sort-value'] != null)
-    return String(node.props['data-sort-value'])
-  return textContent(node)
-}
-
 export default function DataTable({
   headings,
   children,
   empty,
   caption = 'Records',
   searchable = true,
+  searchControl,
   filterKey = ''
 }) {
   const searchId = useId()
+  const { ready, loading } = useContext(DashboardDataContext)
   const sortFieldId = useId()
-  const sortOrderId = useId()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState({ index: null, ascending: true })
   const rows = useMemo(() => {
@@ -37,13 +33,15 @@ export default function DataTable({
         )
     if (sort.index !== null)
       result.sort((a, b) => {
-        const aText = sortContent(Children.toArray(a.props.children)[sort.index])
-        const bText = sortContent(Children.toArray(b.props.children)[sort.index])
+        const aCell = Children.toArray(a.props.children)[sort.index]
+        const bCell = Children.toArray(b.props.children)[sort.index]
+        const aText = aCell?.props?.['data-sort-value'] ?? textContent(aCell)
+        const bText = bCell?.props?.['data-sort-value'] ?? textContent(bCell)
         let comparison
         if (/amount/i.test(headings[sort.index]))
           comparison = Number(aText.replace(/[^\d.-]/g, '')) - Number(bText.replace(/[^\d.-]/g, ''))
         else if (
-          /date|joined|expires/i.test(headings[sort.index]) &&
+          /date|joined|expires|inspection|check-in/i.test(headings[sort.index]) &&
           Number.isFinite(Date.parse(aText)) &&
           Number.isFinite(Date.parse(bText))
         )
@@ -54,68 +52,46 @@ export default function DataTable({
       })
     return result
   }, [children, empty, headings, query, sort])
-  const pagination = useRecordPage(
-    rows,
-    JSON.stringify([filterKey, query.trim().toLocaleLowerCase(), sort])
-  )
+  const pagination = useRecordPage(rows, JSON.stringify([filterKey, query.trim().toLowerCase(), sort]))
   return (
     <div className="data-table">
       <div className="table-toolbar">
-        {searchable && (
+        {searchControl ?? (searchable && (
           <label htmlFor={searchId}>
-            Search records
+            <span>Search records <kbd className="search-shortcut" aria-hidden="true">/</kbd></span>
             <input
               id={searchId}
               type="search"
+              aria-keyshortcuts="/"
               value={query}
               placeholder="Type to filter..."
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-        )}
+        ))}
         <label className="table-sort table-sort-field" htmlFor={sortFieldId}>
-          Records
+          Sort by
           <select
             id={sortFieldId}
-            value={sort.index === null ? 'original' : sort.index}
+            value={sort.index === null ? 'original' : `${sort.index}:${sort.ascending}`}
             onChange={(event) => {
-              setSort({
-                index: event.target.value === 'original' ? null : Number(event.target.value),
-                ascending: sort.ascending
-              })
+              const [column, ascending] = event.target.value.split(':')
+              setSort({ index: column === 'original' ? null : Number(column), ascending: ascending !== 'false' })
             }}
           >
             <option value="original">Original order</option>
             {headings.map((heading, index) =>
               /^actions?$/i.test(heading) ? null : (
-                <option key={index} value={index}>
-                  {heading}
-                </option>
+                <optgroup key={heading} label={heading}>
+                  <option value={`${index}:true`}>{heading} ↑</option>
+                  <option value={`${index}:false`}>{heading} ↓</option>
+                </optgroup>
               )
             )}
           </select>
         </label>
-        <label className="table-sort table-sort-order" htmlFor={sortOrderId}>
-          Sort by:
-          <select
-            id={sortOrderId}
-            value={sort.ascending ? 'ascending' : 'descending'}
-            onChange={(event) => {
-              setSort((current) => ({
-                ...current,
-                ascending: event.target.value === 'ascending'
-              }))
-            }}
-          >
-            <option value="ascending">Ascending</option>
-            <option value="descending">Descending</option>
-          </select>
-        </label>
-        <span className="table-record-count" role="status">
-          {rows.length} record{rows.length === 1 ? '' : 's'}
-        </span>
       </div>
-      <div className="table-wrap" role="region" aria-label={caption} tabIndex={0}>
+      <div className="table-wrap">
         <table role="table">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -142,7 +118,9 @@ export default function DataTable({
                     <button
                       type="button"
                       onClick={() => {
-                        setSort({ index, ascending: sort.index === index ? !sort.ascending : true })
+                        setSort(sort.index === index && !sort.ascending
+                          ? { index: null, ascending: true }
+                          : { index, ascending: sort.index !== index })
                       }}
                     >
                       {heading}
@@ -158,6 +136,7 @@ export default function DataTable({
           <tbody
             key={pagination.page}
             className={pagination.animate ? 'record-page-enter' : undefined}
+            data-page-direction={pagination.direction || undefined}
           >
             {rows.length ? (
               pagination.items.map((row) =>
@@ -191,7 +170,9 @@ export default function DataTable({
             ) : (
               <tr role="row">
                 <td role="cell" colSpan={headings.length} className="table-empty">
-                  {query ? 'No matching records. Try another search.' : 'No records yet.'}
+                  {!ready
+                    ? loading ? <span aria-label="Fetching records">—</span> : 'Records unavailable.'
+                    : query ? 'No matching records. Try another search.' : 'No records yet.'}
                 </td>
               </tr>
             )}

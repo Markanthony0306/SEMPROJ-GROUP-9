@@ -62,6 +62,18 @@ class BiometricWorkerTests(unittest.TestCase):
         self.assertIn('passport', verify.TYPE_TERMS)
         self.assertIn('philid', verify.TYPE_TERMS)
 
+    def test_face_guidance_reports_the_alignment_state_needed_by_camera_ui(self):
+        image = np.zeros((480, 640, 3), dtype=np.uint8)
+        face = np.array([240, 150, 160, 180] + [0.0] * 11, dtype=np.float32)
+        with patch.object(verify, "read_image", return_value=image), \
+                patch.object(verify, "best_face", return_value=(image, face)), \
+                patch.object(verify, "yaw", return_value=0.0):
+            result = verify.face_guidance({"image": "frame"}, None)
+        self.assertTrue(result["found"])
+        self.assertTrue(result["centered"])
+        self.assertTrue(result["closeReady"])
+        self.assertEqual(result["yaw"], 0.0)
+
     def test_matching_cosine(self):
         a = np.zeros(128); a[0] = 1
         b = np.zeros(128); b[1] = 1
@@ -124,7 +136,7 @@ class BiometricWorkerTests(unittest.TestCase):
     def test_dark_id_preview_gives_lighting_hint(self):
         image = np.full((300, 480, 3), 30, dtype=np.uint8)
         with patch.object(verify, "read_image", return_value=image):
-            result = verify.document_guidance({"image": "data:placeholder"})
+            result = verify.document_guidance({"image": "data:placeholder", "idType": "philid"})
         self.assertEqual(result["code"], "LOW_LIGHT")
         self.assertFalse(result["ready"])
 

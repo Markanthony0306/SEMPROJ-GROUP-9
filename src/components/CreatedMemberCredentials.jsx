@@ -18,6 +18,7 @@ export default function CreatedMemberCredentials({
   }
   return (
     <section className="created-credentials" aria-label="New member sign-in details">
+      <p role="status">Successful creation of a new member.</p>
       <p>
         Give these details to {member.name}. The temporary password is shown only now and cannot be
         retrieved after you close this screen.

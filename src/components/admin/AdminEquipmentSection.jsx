@@ -1,6 +1,7 @@
 import DataTable from '../DataTable'
 import { RecordDeleteButton } from '../RecordDeleteControls'
 import EquipmentCategorySelect from '../EquipmentCategorySelect'
+import { Icon } from '../DashboardShell'
 import { inspectionDue } from '../../utils/membership'
 
 export default function AdminEquipmentSection({ data, loading, pending, act, setModal, canDeleteHistory, setDeletion, date }) {
@@ -9,7 +10,8 @@ export default function AdminEquipmentSection({ data, loading, pending, act, set
         <article className="card clay">
           <div className="record-section-heading">
             <h2>Equipment Monitoring</h2>
-            <button className="btn" onClick={() => setModal({ kind: 'equipment' })}>
+            <button className="btn" type="button" onClick={() => setModal({ kind: 'equipment' })}>
+              <Icon name="plus" size={18} />
               Add Equipment
             </button>
           </div>
@@ -21,23 +23,15 @@ export default function AdminEquipmentSection({ data, loading, pending, act, set
                   <EquipmentCategorySelect
                     value={item.category || ''}
                     aria-label={`Category for ${item.name}`}
-                    disabled={loading || pending}
-                    onChange={(event) =>
-                      act(
-                        `/admin/equipment/${item.id}`,
-                        {
-                          method: 'PATCH',
-                          body: JSON.stringify({ category: event.target.value })
-                        },
-                        'Category updated.'
-                      )
-                    }
+                    disabled
                   />
                 </td>
                 <td>
                   <select
                     className="clay-in"
                     value={item.condition}
+                    aria-label={`Condition for ${item.name}`}
+                    disabled={loading || pending}
                     onChange={(event) =>
                       act(
                         `/admin/equipment/${item.id}`,
@@ -54,44 +48,56 @@ export default function AdminEquipmentSection({ data, loading, pending, act, set
                     <option>Out of Service</option>
                   </select>
                 </td>
-                <td>
+                <td className="table-date" data-sort-value={item.lastInspected}>
                   {date(item.lastInspected)}
                   {inspectionDue(item) && <small className="table-secondary">Inspection due</small>}
                 </td>
                 <td className="acts">
-                  <button
-                    className="btn sm"
-                    type="button"
-                    disabled={loading || pending}
-                    onClick={() =>
-                      act(
-                        `/admin/equipment/${item.id}`,
-                        { method: 'PATCH', body: JSON.stringify({ inspected: true }) },
-                        'Inspection logged.'
-                      )
-                    }
-                  >
-                    Inspected
-                  </button>
-                  <button
-                    className="btn sm ghost"
-                    type="button"
-                    disabled={loading || pending}
-                    onClick={() => setModal({ kind: 'maintenance', item })}
-                  >
-                    Log repair
-                  </button>
-                  {canDeleteHistory && (
+                  <div className="table-cell-actions">
                     <button
-                      className="btn sm danger"
+                      className="report-icon-button"
                       type="button"
-                      aria-label={`Delete equipment ${item.name}`}
+                      title="Edit equipment"
+                      aria-label={`Edit ${item.name}`}
                       disabled={loading || pending}
-                      onClick={() => setDeletion({ category: 'equipment', id: item.id, label: item.name })}
+                      onClick={() => setModal({ kind: 'equipment', item })}
                     >
-                      Delete
+                      <Icon name="edit" size={19} />
                     </button>
-                  )}
+                    <button
+                      className="report-icon-button"
+                      type="button"
+                      title="Mark inspected"
+                      aria-label={`Mark ${item.name} inspected`}
+                      disabled={loading || pending}
+                      onClick={() =>
+                        act(
+                          `/admin/equipment/${item.id}`,
+                          { method: 'PATCH', body: JSON.stringify({ inspected: true }) },
+                          'Inspection logged.'
+                        )
+                      }
+                    >
+                      <Icon name="inspection" size={19} />
+                    </button>
+                    <button
+                      className="report-icon-button"
+                      type="button"
+                      title="Log repair"
+                      aria-label={`Log repair for ${item.name}`}
+                      disabled={loading || pending}
+                      onClick={() => setModal({ kind: 'maintenance', item })}
+                    >
+                      <Icon name="repair" size={19} />
+                    </button>
+                    {canDeleteHistory && (
+                      <RecordDeleteButton
+                        label={`Delete equipment ${item.name}`}
+                        disabled={loading || pending}
+                        onClick={() => setDeletion({ category: 'equipment', id: item.id, label: item.name })}
+                      />
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -122,7 +128,7 @@ export default function AdminEquipmentSection({ data, loading, pending, act, set
               <tr key={item.id}>
                 <td>{item.item}</td>
                 <td>{item.note}</td>
-                <td>{date(item.date)}</td>
+                <td className="table-date">{date(item.date)}</td>
                 {canDeleteHistory && (
                   <td className="acts">
                     <RecordDeleteButton

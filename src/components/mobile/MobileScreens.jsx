@@ -1,62 +1,10 @@
 import { Icon } from '../DashboardShell'
 import { filterMemberRecords } from '../../utils/membership'
-import StatCard from './StatCard'
-import SectionHeader from './SectionHeader'
 import MemberRow from './MemberRow'
 import ActivityRow from './ActivityRow'
-
-// Admin and member screens consume the same records and dashboard actions as desktop.
-export function MobileOverview({
-  stats,
-  expiring,
-  date,
-  onMember,
-  onExpiring,
-  rows,
-  onActivities,
-  loading,
-  summary
-}) {
-  return (
-    <>
-      <section className="fitpulse-stat-grid" aria-label="Overview totals">
-        {stats.map(([label, value, icon]) => (
-          <StatCard
-            key={label}
-            label={label}
-            value={loading ? '—' : value}
-            icon={<Icon name={icon} size={20} />}
-          />
-        ))}
-      </section>
-      {summary && <div className="mobile-overview-summary">{summary}</div>}
-      {expiring && (
-        <section>
-          <SectionHeader title="Expiring soon" onViewAll={onExpiring} />
-          <ul className="fitpulse-rows">
-            {expiring.length
-              ? expiring
-                  .slice(0, 3)
-                  .map((member) => (
-                    <MemberRow
-                      key={member.id}
-                      member={member}
-                      expiring
-                      date={date}
-                      onSelect={onMember}
-                    />
-                  ))
-              : !loading && <li className="fitpulse-empty">No memberships expiring soon.</li>}
-          </ul>
-        </section>
-      )}
-      <section>
-        <SectionHeader title="Recent activity" onViewAll={onActivities} />
-        <ActivityList rows={rows.slice(0, 4)} loading={loading} />
-      </section>
-    </>
-  )
-}
+import RecordPagination, { useRecordPage } from '../RecordPagination'
+import { useContext } from 'react'
+import { DashboardDataContext } from '../DashboardDataContext'
 
 export function MobileMembers({
   members,
@@ -69,19 +17,23 @@ export function MobileMembers({
   setFilter,
   loading
 }) {
+  const { ready } = useContext(DashboardDataContext)
   const expiringIds = new Set(expiring.map((member) => member.id))
   const records = filterMemberRecords(filter ? expiring : members, query)
+  const pagination = useRecordPage(records, `${filter}:${query.trim().toLowerCase()}`)
   return (
     <>
       <label className="fitpulse-search">
         <Icon name="search" />
         <input
           type="search"
+          aria-keyshortcuts="/"
           aria-label="Search members"
           placeholder="Search members"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        <kbd className="search-shortcut" aria-hidden="true">/</kbd>
       </label>
       <div className="fitpulse-screen-actions">
         <button
@@ -101,8 +53,12 @@ export function MobileMembers({
           Expiring soon
         </button>
       </div>
-      <ul className="fitpulse-rows">
-        {records.map((member) => (
+      <ul
+        key={pagination.page}
+        className={`fitpulse-rows${pagination.animate ? ' record-page-enter' : ''}`}
+        data-page-direction={pagination.direction || undefined}
+      >
+        {pagination.items.map((member) => (
           <MemberRow
             key={member.id}
             member={member}
@@ -111,24 +67,35 @@ export function MobileMembers({
             onSelect={onMember}
           />
         ))}
-        {!loading && !records.length && <li className="fitpulse-empty">No matching members.</li>}
+        {!loading && !records.length && <li className="fitpulse-empty">
+          {ready ? 'No matching members.' : 'Records unavailable.'}
+        </li>}
       </ul>
+      <RecordPagination label="Members" pagination={pagination} />
     </>
   )
 }
 
-function ActivityList({ rows, loading }) {
+function ActivityList({ rows, loading, page, animate, direction }) {
+  const { ready } = useContext(DashboardDataContext)
   return (
-    <ul className="fitpulse-rows">
+    <ul
+      key={page}
+      className={`fitpulse-rows${animate ? ' record-page-enter' : ''}`}
+      data-page-direction={direction || undefined}
+    >
       {rows.map((row) => (
         <ActivityRow key={row.id} row={row} Icon={Icon} />
       ))}
-      {!loading && !rows.length && <li className="fitpulse-empty">No activity recorded yet.</li>}
+      {!loading && !rows.length && <li className="fitpulse-empty">
+        {ready ? 'No activity recorded yet.' : 'Records unavailable.'}
+      </li>}
     </ul>
   )
 }
 
 export function MobileActivities({ rows, loading, reminderError, select }) {
+  const pagination = useRecordPage(rows)
   return (
     <>
       <div className="fitpulse-screen-actions">
@@ -144,7 +111,14 @@ export function MobileActivities({ rows, loading, reminderError, select }) {
           {reminderError}
         </p>
       )}
-      <ActivityList rows={rows} loading={loading} />
+      <ActivityList
+        rows={pagination.items}
+        loading={loading}
+        page={pagination.page}
+        animate={pagination.animate}
+        direction={pagination.direction}
+      />
+      <RecordPagination label="Activity" pagination={pagination} />
     </>
   )
 }

@@ -31,6 +31,9 @@ export function AuthProvider({ children }) {
   }, [clearSignOutError])
   const clearSession = useCallback((expiredToken) => {
     if (readSession()?.token === expiredToken) localStorage.removeItem(SESSION_KEY)
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith('fitpulse-pulsy-greeting:'))
+      .forEach((key) => sessionStorage.removeItem(key))
     if (activeToken.current === expiredToken) {
       activeToken.current = undefined
       setSession(null)

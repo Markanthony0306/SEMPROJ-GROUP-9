@@ -52,8 +52,9 @@ try {
     React.createElement('tr', { key: index }, React.createElement('td', null, 'Member ' + (index + 1)))
   )
   const table = render(DataTable, { headings: ['Name'], children: rows })
-  assert.match(table, /Member 12/)
-  assert.doesNotMatch(table, /table-pagination|Page 1 of/)
+  assert.match(table, /Member 10/)
+  assert.doesNotMatch(table, /Member 12/)
+  assert.match(table, /Page 1 of 2/)
 
   const CreatedMemberCredentials = await load('components/CreatedMemberCredentials')
   const credentials = render(CreatedMemberCredentials, {
@@ -65,18 +66,35 @@ try {
   console.log('PASS: Member credentials render for the administrator.')
 
   for (const [path, role, heading] of [
-    ['pages/AdminStaffPage', 'admin', 'Gym activity'],
-    ['pages/UserPage', 'member', 'Your activity']
+    ['pages/AdminStaffPage', 'admin', 'Today’s Timeline'],
+    ['pages/UserPage', 'member', 'My membership']
   ]) {
     const Component = await load(path)
     const html = render(Component, { user: { role, name: 'Test Member' } }, role)
     assert.ok(html.includes(heading))
-    assert.ok(html.includes('7 days') && html.includes('6 months'))
-    assert.ok(html.includes('aria-pressed='))
-    assert.ok(html.includes('activity-plot'))
-    if (role === 'admin') assert.ok(!html.includes('<span>Memberships</span>'))
-    console.log(`PASS: ${role} dashboard renders its interactive chart and controls.`)
+    assert.ok(html.includes('aria-label="Gym pages"'))
+    assert.ok(html.includes('aria-label="Utilities"'))
+    assert.ok(html.includes('Search pages'))
+    console.log(`PASS: ${role} dashboard renders the grouped sidebar and its default page.`)
   }
+  const ActivityChart = await load('components/ActivityChart')
+  const adminChart = render(ActivityChart, { attendance: [], payments: [], admin: true })
+  const memberChart = render(ActivityChart, { attendance: [], payments: [] }, 'member')
+  for (const [html, heading] of [[adminChart, 'Gym activity'], [memberChart, 'Your activity']]) {
+    assert.ok(html.includes(heading))
+    assert.ok(html.includes('7 days') && html.includes('6 months'))
+    assert.ok(html.includes('aria-pressed=') && html.includes('activity-plot'))
+  }
+  console.log('PASS: Activity charts render accessible period controls for staff and members.')
+  const SettingsTabs = await load('components/SettingsTabs')
+  const settingsTabs = render(SettingsTabs, {
+    id: 'settings',
+    tabs: [['profile', 'Profile'], ['preferences', 'Gym preferences'], ['appearance', 'Appearance'], ['help', 'Help Center']],
+    activeTab: 'profile',
+    onTabChange: () => {}
+  })
+  assert.ok(settingsTabs.includes('Help Center') && settingsTabs.includes('role="tab"'))
+  console.log('PASS: Settings tabs render profile, preference, appearance, and help sections.')
   const AdminReports = await load('components/AdminReports')
   const member = {
     id: 'test-id',
@@ -162,7 +180,7 @@ try {
     })
     assert.ok(dialog.includes('role="dialog"') && dialog.includes('aria-modal="true"'))
     assert.ok(dialog.includes('pattern="CLEAR"') && dialog.includes('name="confirmation"'))
-    assert.ok(dialog.includes('records hidden by search'))
+    assert.ok(dialog.includes('hidden by search'))
     if (category === 'renewals') assert.ok(dialog.includes('Only renewal payments are included.'))
     if (category === 'maintenance')
       assert.ok(dialog.includes('Equipment and its current condition stay unchanged.'))

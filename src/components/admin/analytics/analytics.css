@@ -4,7 +4,7 @@
   --analytics-fill: rgba(247, 127, 0, 0.12);
   --analytics-grid: rgba(0, 48, 73, 0.09);
   display: grid;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -15,18 +15,45 @@
   --analytics-grid: rgba(146, 171, 187, 0.14);
 }
 
+[data-theme='dark'] .admin-analytics .clay {
+  box-shadow:
+    4px 5px 10px var(--admin-shadow, var(--sd)),
+    -2px -2px 6px var(--admin-highlight, var(--sl)),
+    inset 1px 1px 2px var(--admin-highlight, var(--il)),
+    inset -1px -1px 3px var(--admin-inset, var(--id));
+}
+
+[data-theme='dark'] .admin-analytics .analytics-chart-controls [aria-pressed='true'] {
+  outline-color: var(--admin-accent-ink, var(--orange));
+}
+
 .analytics-stats,
 .analytics-grid {
   display: grid;
-  gap: 16px;
+  gap: 8px;
   min-width: 0;
 }
 
 .analytics-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
 }
 .analytics-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+.analytics-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-analytics .analytics-chart-controls button {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.admin-analytics .analytics-chart-controls [aria-pressed='true'] {
+  outline: 1px solid var(--orange);
+  outline-offset: -1px;
+  background: var(--card2);
 }
 
 .admin-analytics .clay {
@@ -41,10 +68,13 @@
 .analytics-stat {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  min-height: 100px;
-  padding: 16px;
+  min-height: 68px;
+  padding: 10px 12px;
+}
+.analytics-stat + .analytics-stat {
+  border-inline-start: 1px solid var(--id);
 }
 
 .analytics-stat > div {
@@ -70,28 +100,24 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
   background: var(--card2);
   color: var(--analytics-navy);
-}
-.admin-analytics .analytics-stat.analytics-stat-danger {
-  border-inline-start: 4px solid var(--red);
 }
 .analytics-stat-danger .analytics-stat-icon {
   color: var(--red);
 }
 
-.admin-analytics .analytics-chart-card {
+.admin-analytics .card.analytics-chart-card {
   min-width: 0;
-  padding: 24px;
+  padding: clamp(12px, 2vw, 22px);
   display: flex;
   flex-direction: column;
 }
 .analytics-chart-heading {
-  min-height: 72px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 .admin-analytics .analytics-chart-heading h2,
 .app.fitpulse-mobile .admin-analytics .analytics-chart-heading h2 {
@@ -112,7 +138,7 @@
   position: relative;
   min-width: 0;
   width: 100%;
-  height: 280px;
+  height: clamp(135px, 34dvh, 320px);
 }
 .analytics-canvas[hidden] {
   display: none;
@@ -133,12 +159,11 @@
   line-height: 1.6;
 }
 .analytics-chart-error {
-  min-height: 280px;
   color: var(--muted);
 }
 .analytics-skeleton {
   display: block;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--card2);
   animation: analytics-pulse 1.6s ease-in-out infinite alternate;
 }
@@ -148,7 +173,7 @@
 }
 .analytics-chart-skeleton {
   width: 100%;
-  height: 240px;
+  height: 100%;
 }
 .analytics-sr-only {
   position: absolute;
@@ -165,25 +190,33 @@
   }
 }
 @media (max-width: 1024px) {
-  .analytics-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .analytics-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-stat:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .analytics-stat:nth-child(n + 3) {
+    border-block-start: 1px solid var(--id);
   }
 }
 @media (max-width: 480px) {
   .analytics-stat {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    padding: 8px 10px;
   }
-  .admin-analytics .analytics-chart-card {
-    padding: 20px;
+  .app.fitpulse-mobile .admin-analytics .analytics-stat h2 {
+    margin-bottom: 2px;
+  }
+  .analytics-chart-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-analytics .analytics-chart-controls button {
+    justify-content: center;
   }
   .analytics-canvas,
   .analytics-chart-state {
-    height: 260px;
+    height: clamp(130px, calc(100dvh - 535px - var(--safe-top) - var(--safe-bottom)), 260px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

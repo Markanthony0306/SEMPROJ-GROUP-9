@@ -1,17 +1,17 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../components/brand/useTheme'
 import Dialog from '../components/Dialog'
-import Spinner from '../components/Spinner'
-import HeartRateLoader from '../components/HeartRateLoader'
 import DoodleBackground from '../components/DoodleBackground'
+import Spinner from '../components/Spinner'
+// Lazy routes and verification dialogs open without an intermediate animation.
 import { apiRequest } from '../utils/api'
-import { gorillaEvents } from '../../shared/gorillaEvents'
+import { pulsyEvents } from '../../shared/pulsyEvents'
 import './Login.css'
 
 const FacialLoginChallenge = lazy(() => import('../components/FacialLoginChallenge'))
 const MemberTerms = lazy(() => import('../components/MemberTerms'))
 // Login uses the same alert wording inside its existing accessible dialog.
-const loginLockAlert = gorillaEvents.loginLocked()
+const loginLockAlert = pulsyEvents.loginLocked()
 
 const ICONS = {
   alert: (
@@ -217,7 +217,11 @@ export default function Login({ onLogin }) {
       general: ''
     }
     setErrors(nextErrors)
-    if (nextErrors.email || nextErrors.password) return
+    if (nextErrors.email || nextErrors.password) {
+      const invalidField = nextErrors.email ? emailRef : passwordRef
+      invalidField.current?.focus()
+      return
+    }
     setEmail(normalizedEmail)
     setPassword(submittedPassword)
     submissionLock.current = true
@@ -264,6 +268,7 @@ export default function Login({ onLogin }) {
   }
   const sendReset = async (event) => {
     event.preventDefault()
+    if (resetPending) return
     if (!/^\S+@\S+\.\S+$/.test(resetEmail.trim())) {
       setResetError('Enter a valid email address')
       return
@@ -445,7 +450,7 @@ export default function Login({ onLogin }) {
               <p className="lfoot">Need an account? Ask your gym admin to create one for you.</p>
         </section>
       </div>
-      <Suspense fallback={<HeartRateLoader message="Opening secure sign-in" />}>
+      <Suspense fallback={null}>
         {termsTicket && (
           <MemberTerms
             ticket={termsTicket}
@@ -477,7 +482,7 @@ export default function Login({ onLogin }) {
       )}
       {resetOpen && (
         <Dialog title="Reset password" onClose={() => setResetOpen(false)} busy={resetPending}>
-            <form onSubmit={sendReset}>
+            <form onSubmit={sendReset} aria-busy={resetPending}>
               <p className="modal-copy">
                 Enter your account email and we'll send you a reset link.
               </p>
@@ -502,7 +507,7 @@ export default function Login({ onLogin }) {
                   {resetPending && <Spinner />}
                   {resetPending ? 'Sending...' : 'Send reset link'}
                 </button>
-                <button className="btn ghost cancel-button" type="button" onClick={() => setResetOpen(false)}>
+                <button className="btn ghost cancel-button" type="button" disabled={resetPending} onClick={() => setResetOpen(false)}>
                   Cancel
                 </button>
               </div>

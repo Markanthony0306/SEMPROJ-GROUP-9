@@ -3,13 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 const SCAN_PAUSE_MS = 650
 const RESET_GAP_MS = 1200
-const MIN_TOKEN_LENGTH = 22
+const MIN_TOKEN_LENGTH = 40
 const MAX_TOKEN_LENGTH = 2048
 
 function isFitPulseToken(value) {
-  // Accept the new 128-bit opaque reference and legacy signed JWTs during rollout.
-  return /^[A-Za-z0-9_-]{22}$/.test(value) ||
-    /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)
+  return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)
 }
 
 export default function PhysicalQrScanner({ onScan }) {
@@ -122,7 +120,7 @@ export default function PhysicalQrScanner({ onScan }) {
         return
       }
 
-      // Both opaque references and legacy JWTs use only these characters.
+      // FitPulse QR JWTs contain only these characters.
       if (
         event.key.length !== 1 ||
         !/^[A-Za-z0-9._-]$/.test(event.key)

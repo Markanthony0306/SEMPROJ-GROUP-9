@@ -10,6 +10,18 @@ const manilaTime = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
   minute: '2-digit'
 })
+const manilaUSDate = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+})
+
+export function displayUSDate(value, fallback = '—') {
+  return value && Number.isFinite(new Date(value).getTime())
+    ? manilaUSDate.format(new Date(value))
+    : fallback
+}
 
 export function displayDate(value, fallback = '—') {
   return value && Number.isFinite(new Date(value).getTime())

@@ -365,10 +365,27 @@ def face_guidance(req, detector):
     except ValueError as exc:
         return {"ok": True, "found": False, "message": str(exc)}
     x, y, fw, fh = [float(n) for n in face[:4]]
-    center = (x + fw / 2) / work.shape[1]
-    if center < .29 or center > .71 or fw / work.shape[1] < .13:
-        return {"ok": True, "found": False, "message": "Center your face and move closer to the camera."}
-    return {"ok": True, "found": True, "yaw": round(direction, 4), "message": "Face detected."}
+    center_x = (x + fw / 2) / work.shape[1]
+    center_y = (y + fh / 2) / work.shape[0]
+    face_width = fw / work.shape[1]
+    centered = .40 <= center_x <= .60 and .28 <= center_y <= .72
+    close_ready = .15 <= face_width <= .46
+    if not centered:
+        message = "Center your face inside the oval."
+    elif face_width < .15:
+        message = "Move a little closer to the camera."
+    elif face_width > .46:
+        message = "Move back slightly so your full face fits inside the oval."
+    else:
+        message = "Face detected."
+    return {
+        "ok": True,
+        "found": True,
+        "yaw": round(direction, 4),
+        "centered": centered,
+        "closeReady": close_ready,
+        "message": message,
+    }
 
 
 def check_motion_evidence(motion, detector, recognizer, main_embeddings, angles):

@@ -2,6 +2,7 @@ import DataTable from '../DataTable'
 import { RecordDeleteButton } from '../RecordDeleteControls'
 import { downloadPayments } from '../../utils/paymentExport'
 import { Pill } from './AdminStaffDialogs'
+import { Icon } from '../DashboardShell'
 
 export default function AdminPaymentsSection({ data, loading, pending, canDeleteHistory, setModal, setDeletion, money, date }) {
   return (
@@ -15,9 +16,11 @@ export default function AdminPaymentsSection({ data, loading, pending, canDelete
               disabled={!data.payments.length}
               onClick={() => downloadPayments(data.payments, { includeMember: true })}
             >
+              <Icon name="download" size={18} />
               Export CSV
             </button>
-            <button className="btn" onClick={() => setModal({ kind: 'payment' })}>
+            <button className="btn" type="button" onClick={() => setModal({ kind: 'payment' })}>
+              <Icon name="plus" size={18} />
               Record Payment
             </button>
             {canDeleteHistory && (
@@ -52,7 +55,7 @@ export default function AdminPaymentsSection({ data, loading, pending, canDelete
               <td>
                 <Pill status={item.method} />
               </td>
-              <td>{date(item.date)}</td>
+              <td className="table-date">{date(item.date)}</td>
               {canDeleteHistory && (
                 <td className="acts">
                   <RecordDeleteButton

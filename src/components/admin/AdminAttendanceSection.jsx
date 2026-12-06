@@ -49,7 +49,7 @@ export default function AdminAttendanceSection({ data, members, loading, pending
                 <span>{item.memberName}</span>
               </div>
             </td>
-            <td>{dateTime(item.date)}</td>
+            <td className="table-date" data-sort-value={item.date}>{dateTime(item.date)}</td>
             <td>{item.source || 'Staff'}</td>
             {canDeleteHistory && (
               <td className="acts">

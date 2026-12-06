@@ -3,6 +3,7 @@ import { verifyBiometric, BiometricError } from '../services/biometricEngine.js'
 import { ensurePhoto, ensureIdPdf, ensureFrames, ensureMotion, issueProof, readProof, issueEnrollmentTicket, readEnrollmentTicket, consumeFaceChallenge, validEmbedding } from '../services/identityProof.js'
 import { composeMemberName, normalizeNamePart } from '../../shared/memberName.js'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
+import { isMissingFaceVerificationTimestampColumn } from '../lib/faceVerificationPolicy.js'
 
 const TYPE_SET = new Set([
   'philid', 'ephilid', 'drivers_license', 'passport', 'student_id', 'umid',
@@ -130,6 +131,23 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
         return res.status(503).json({ message: 'Registered face unavailable. Contact the gym administrator.' })
       await engine({ task: 'face', frames: ensureFrames(frames), motion: ensureMotion(motion), embedding: enrollment.embedding })
       consumeFaceChallenge(proof.nonce, proof.exp)
+      const { data: verifiedMember, error: verificationSaveError } = await supabase
+        .from('users')
+        .update({ face_verified_at: new Date().toISOString() })
+        .eq('id', account.id)
+        .eq('status', 'active')
+        .select('id')
+        .maybeSingle()
+      if (verificationSaveError) {
+        if (isMissingFaceVerificationTimestampColumn(verificationSaveError)) {
+          console.warn('Face verification cadence migration is pending; this member will need to verify again at next sign-in.')
+        } else {
+          console.error('Face verification timestamp could not be saved:', verificationSaveError.code || verificationSaveError.name || 'database_error')
+          return res.status(503).json({ message: 'Face verification could not be saved. Please try again.', code: 'FACE_VERIFICATION_SAVE_FAILED' })
+        }
+      }
+      if (!verifiedMember && !isMissingFaceVerificationTimestampColumn(verificationSaveError))
+        return res.status(403).json({ message: 'The member account is no longer available.' })
       res.set('Cache-Control', 'no-store')
       return res.json(createSession(account, proof.termsVersion))
     } catch (error) { return respondFailure(res, error) }

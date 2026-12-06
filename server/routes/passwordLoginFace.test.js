@@ -10,21 +10,25 @@ const fakeAccount = {
   id: 'member-123', role: 'user', status: 'active', authVersion: 0,
   email: 'member@example.test', authUserId: 'auth-1', joined: '2026-12-01T00:00:00Z'
 }
-function fakeSupabase({ template = true } = {}) {
+function fakeSupabase({ template = true, faceVerifiedAt = null, missingTimestampColumn = false } = {}) {
   return { from(table) {
-    if (table === 'users') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'member-123', auth_user_id: 'auth-1', role_id: 'role-member', status: 'active', member_terms_version: MEMBER_TERMS_VERSION } }) }) }) }
+    if (table === 'users') return { select: columns => ({ eq: () => ({ maybeSingle: async () => {
+      if (missingTimestampColumn && columns.includes('face_verified_at'))
+        return { data: null, error: { code: '42703', message: 'column users.face_verified_at does not exist' } }
+      return { data: { id: 'member-123', auth_user_id: 'auth-1', role_id: 'role-member', status: 'active', member_terms_version: MEMBER_TERMS_VERSION, face_verified_at: faceVerifiedAt } }
+    } }) }) }
     if (table === 'roles') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role_name: 'member' } }) }) }) }
     if (table === 'fitpulse_face_templates') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: template ? { user_id: fakeAccount.id } : null }) }) }) }
     if (table === 'fitpulse_identity_policy') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { enforced_from: '2026-11-19T00:00:00Z' } }) }) }) }
     throw new Error(`Unexpected table ${table}`)
   } }
 }
-async function login({ template = true } = {}) {
+async function login({ template = true, faceVerifiedAt = null, missingTimestampColumn = false } = {}) {
   const app = express()
   app.use(express.json())
   app.post('/api/auth/login', passwordLoginHandler({
     createAuthClient: () => ({ auth: { signInWithPassword: async () => ({ data: { user: { id: 'auth-1' } } }) } }),
-    supabase: fakeSupabase({ template }),
+    supabase: fakeSupabase({ template, faceVerifiedAt, missingTimestampColumn }),
     loadAccount: async () => fakeAccount,
     createSession: () => ({ token: 'SHOULD_NOT_RETURN_WITH_FACE', user: { role: 'user' } }),
     jwtSecret: secret
@@ -47,6 +51,29 @@ test('newly enrolled member password login returns a challenge, NEVER a session 
   assert.equal(result.data.token, undefined)
   const claims = readProof(result.data.challenge, 'face_login', secret)
   assert.equal(claims.memberId, fakeAccount.id)
+})
+
+test('recently verified member can sign in without another face challenge', async () => {
+  const faceVerifiedAt = new Date(Date.now() - 13 * 24 * 60 * 60 * 1000).toISOString()
+  const result = await login({ faceVerifiedAt })
+  assert.equal(result.status, 200)
+  assert.equal(result.data.requiresFace, undefined)
+  assert.equal(result.data.token, 'SHOULD_NOT_RETURN_WITH_FACE')
+})
+
+test('member must repeat face verification after the 14-day window', async () => {
+  const faceVerifiedAt = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
+  const result = await login({ faceVerifiedAt })
+  assert.equal(result.status, 200)
+  assert.equal(result.data.requiresFace, true)
+  assert.equal(result.data.token, undefined)
+})
+
+test('login keeps working before the face-cadence migration and requires a face challenge', async () => {
+  const result = await login({ missingTimestampColumn: true })
+  assert.equal(result.status, 200)
+  assert.equal(result.data.requiresFace, true)
+  assert.equal(result.data.token, undefined)
 })
 
 test('new member without enrollment is blocked after biometric policy starts', async () => {

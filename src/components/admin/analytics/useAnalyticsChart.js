@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../../brand/useTheme'
+import { loadChart } from '../../../utils/chartLoader'
 
 export const pesos = (value) =>
   new Intl.NumberFormat('en-PH', {
@@ -12,13 +13,13 @@ function chartColors(canvas) {
   const style = getComputedStyle(canvas)
   const read = (name) => style.getPropertyValue(name).trim()
   return {
-    navy: read('--analytics-navy'),
-    mutedNavy: read('--analytics-muted-navy'),
+    navy: read('--analytics-navy') || read('--text'),
+    mutedNavy: read('--analytics-muted-navy') || read('--muted'),
     orange: read('--orange'),
     gold: read('--gold'),
     red: read('--red'),
-    fill: read('--analytics-fill'),
-    grid: read('--analytics-grid'),
+    fill: read('--analytics-fill') || 'rgba(247, 127, 0, 0.12)',
+    grid: read('--analytics-grid') || read('--id'),
     text: read('--text'),
     muted: read('--muted'),
     surface: read('--card'),
@@ -26,7 +27,8 @@ function chartColors(canvas) {
   }
 }
 
-export function chartOptions(colors, { doughnut = false, currency = false } = {}) {
+export function chartOptions(colors, { doughnut = false, currency = false, compact = typeof window !== 'undefined' && (window.innerWidth < 480 || window.innerHeight <= 768) } = {}) {
+  const fontSize = compact ? 11 : 12
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -41,9 +43,9 @@ export function chartOptions(colors, { doughnut = false, currency = false } = {}
         labels: {
           color: colors.text,
           usePointStyle: true,
-          boxWidth: 9,
-          padding: 16,
-          font: { family: colors.font, size: 12 }
+          boxWidth: compact ? 8 : 9,
+          padding: compact ? 10 : 16,
+          font: { family: colors.font, size: fontSize }
         }
       },
       tooltip: {
@@ -52,7 +54,7 @@ export function chartOptions(colors, { doughnut = false, currency = false } = {}
         bodyColor: colors.text,
         borderColor: colors.grid,
         borderWidth: 1,
-        padding: 12,
+        padding: compact ? 8 : 12,
         cornerRadius: 12
       }
     },
@@ -63,7 +65,7 @@ export function chartOptions(colors, { doughnut = false, currency = false } = {}
             x: {
               grid: { display: false },
               border: { display: false },
-              ticks: { color: colors.muted, font: { family: colors.font, size: 12 } }
+              ticks: { color: colors.muted, font: { family: colors.font, size: fontSize }, maxRotation: 0 }
             },
             y: {
               beginAtZero: true,
@@ -72,7 +74,7 @@ export function chartOptions(colors, { doughnut = false, currency = false } = {}
               ticks: {
                 color: colors.muted,
                 maxTicksLimit: 5,
-                font: { family: colors.font, size: 12 },
+                font: { family: colors.font, size: fontSize },
                 ...(currency ? { callback: (value) => pesos(value) } : { precision: 0 })
               }
             }
@@ -90,20 +92,30 @@ export default function useAnalyticsChart(createConfig, enabled) {
   useEffect(() => {
     if (!enabled) return
     let chart
+    let cancelled = false
+    let frame
     setChartError('')
-    // ThemeProvider updates <html> in an effect; read its CSS on the next frame.
-    const frame = window.requestAnimationFrame(() => {
-      const canvas = canvasRef.current
-      if (!canvas) return
-      try {
-        if (!window.Chart) throw new Error('Chart.js is unavailable.')
-        chart = new window.Chart(canvas, createConfig(chartColors(canvas)))
-      } catch {
-        window.Chart?.getChart(canvas)?.destroy()
-        setChartError('Charts could not load. Check your connection and reload the page.')
-      }
-    })
+    loadChart()
+      .then((Chart) => {
+        if (cancelled) return
+        // ThemeProvider updates <html> in an effect; read its CSS on the next frame.
+        frame = window.requestAnimationFrame(() => {
+          const canvas = canvasRef.current
+          if (cancelled || !canvas) return
+          try {
+            chart = new Chart(canvas, createConfig(chartColors(canvas)))
+          } catch {
+            Chart.getChart(canvas)?.destroy()
+            setChartError('Charts could not load. Check your connection and reload the page.')
+          }
+        })
+      })
+      .catch(() => {
+        if (!cancelled)
+          setChartError('Charts could not load. Check your connection and reload the page.')
+      })
     return () => {
+      cancelled = true
       window.cancelAnimationFrame(frame)
       chart?.destroy()
     }

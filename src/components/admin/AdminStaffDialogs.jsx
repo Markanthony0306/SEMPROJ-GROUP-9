@@ -1,9 +1,12 @@
-import CreateMemberSheet from '../mobile/CreateMemberSheet'
+import { lazy, Suspense } from 'react'
 import RecordDeleteDialog from '../RecordDeleteControls'
 import AccountDeleteDialog from '../AccountDeleteDialog'
 import AdminMemberDialogs from './AdminMemberDialogs'
 import AdminOperationsDialogs from './AdminOperationsDialogs'
 export { Pill, memberBadge } from './AdminStatus'
+
+// Load camera enrollment only when an admin opens the existing registration flow.
+const CreateMemberSheet = lazy(() => import('../mobile/CreateMemberSheet'))
 
 export default function AdminStaffDialogs({
   modal,
@@ -12,6 +15,8 @@ export default function AdminStaffDialogs({
   pending,
   error,
   fieldError,
+  planError,
+  onRetryPlans,
   deletion,
   setDeletion,
   load,
@@ -57,17 +62,26 @@ export default function AdminStaffDialogs({
         />
       )}
       {/* The mobile dashboard supplies the compact dialog presentation. */}
-      {modal?.kind === 'create' && currentUser?.role === 'admin' && (
-        <CreateMemberSheet
-          plans={data.membershipPlans}
-          planOptionLabel={planOptionLabel}
-          pending={pending}
-          error={error}
-          fieldError={fieldError}
-          onClose={() => setModal(null)}
-          onCreate={createMember}
-          token={token}
-        />
+      {['create', 'reenroll'].includes(modal?.kind) && currentUser?.role === 'admin' && (
+        <Suspense fallback={null}>
+          <CreateMemberSheet
+            member={modal.kind === 'reenroll' ? modal.member : undefined}
+            plans={data.membershipPlans}
+            planError={planError}
+            onRetryPlans={onRetryPlans}
+            planOptionLabel={planOptionLabel}
+            pending={pending}
+            error={error}
+            fieldError={fieldError}
+            onClose={() => setModal(null)}
+            onCreate={modal.kind === 'reenroll'
+              ? input => act(`/admin/members/${encodeURIComponent(modal.member.id)}/face-enrollment`, {
+                  method: 'POST', body: JSON.stringify({ enrollmentProof: input.enrollmentProof })
+                }, 'Face re-enrolled.')
+              : createMember}
+            token={token}
+          />
+        </Suspense>
       )}
       <AdminMemberDialogs
         modal={modal}

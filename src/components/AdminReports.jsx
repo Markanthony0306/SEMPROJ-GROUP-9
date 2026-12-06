@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
+import { DashboardDataContext } from './DashboardDataContext'
 import DataTable from './DataTable'
 import Dialog from './Dialog'
 import ProfileAvatar from './ProfileAvatar'
@@ -8,6 +9,15 @@ import { apiRequest } from '../utils/api'
 import { REPORT_TYPES, buildReport } from '../utils/reports'
 import { downloadCsvRows } from '../utils/paymentExport'
 import RecordDeleteDialog, { RecordDeleteButton } from './RecordDeleteControls'
+
+const REPORT_ICONS = {
+  active: 'users',
+  expired: 'pause',
+  attendance: 'qr',
+  payments: 'wallet',
+  renewals: 'renew',
+  maintenance: 'repair'
+}
 
 function localDateTime(value = new Date()) {
   const date = new Date(value)
@@ -137,7 +147,62 @@ function RecordForm({ kind, record, data, busy, onSubmit, onClose }) {
   )
 }
 
+function RenewMembershipForm({ members, onRenew }) {
+  const [memberId, setMemberId] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const submit = (event) => {
+    event.preventDefault()
+    if (submitting) return
+    const id = memberId.trim()
+    const member = members.find((item) => item.id === id)
+    if (!member) {
+      setFieldError('Select a member to continue.')
+      return
+    }
+    setFieldError('')
+    setSubmitting(true)
+    onRenew(member)
+  }
+  return (
+    <form className="mf" onSubmit={submit} noValidate>
+      <label className="field">
+        Member
+        <select
+          className="clay-in"
+          name="memberId"
+          required
+          value={memberId}
+          onChange={(event) => {
+            setMemberId(event.target.value)
+            if (fieldError) setFieldError('')
+          }}
+          aria-invalid={fieldError ? 'true' : undefined}
+        >
+          <option value="" disabled>
+            Choose a member
+          </option>
+          {members
+            .filter((member) => ['user', 'member'].includes(member.role))
+            .map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      {fieldError && <p className="form-error" role="alert">{fieldError}</p>}
+      <div className="ma">
+        <button className="btn" type="submit" disabled={!memberId.trim() || submitting}>
+          Continue to renewal
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export default function AdminReports({ data, onChanged, onMemberAction }) {
+  const { ready } = useContext(DashboardDataContext)
   const { token, role } = useAuth()
   const [kind, setKind] = useState('active')
   const [dialog, setDialog] = useState(null)
@@ -210,6 +275,7 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
                 setNotice('')
               }}
             >
+              <Icon name={REPORT_ICONS[value]} size={17} />
               {
                 {
                   active: 'Active',
@@ -220,7 +286,7 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
                   maintenance: 'Maintenance'
                 }[value]
               }
-              <span>{reports[value].rows.length}</span>
+              <span>{ready ? reports[value].rows.length : '—'}</span>
             </button>
           ))}
         </div>
@@ -228,19 +294,21 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
           <button
             className="btn ghost"
             type="button"
-            disabled={!report.rows.length}
+            disabled={!ready || !report.rows.length}
             onClick={() => downloadCsvRows(`fitpulse-${kind}`, report.headings, report.rows)}
           >
+            <Icon name="download" size={18} />
             Export CSV
           </button>
           {!membership && kind !== 'attendance' && (
             <button
               className="btn"
               type="button"
-              disabled={busy}
+              disabled={busy || !ready}
               onClick={() => (kind === 'renewals' ? open('renew') : open('edit'))}
             >
-              + {kind === 'renewals' ? 'Renew membership' : 'Add record'}
+              <Icon name={kind === 'renewals' ? 'renew' : 'plus'} size={18} />
+              {kind === 'renewals' ? 'Renew membership' : 'Add record'}
             </button>
           )}
           {!membership && role === 'admin' && (
@@ -264,7 +332,8 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
         {report.rows.map((row, index) => (
           <tr key={report.records[index].id}>
             {row.map((cell, cellIndex) => (
-              <td key={cellIndex}>
+              <td key={cellIndex} className={/date|check-in/i.test(report.headings[cellIndex]) ? 'table-date' : undefined}
+                data-sort-value={report.headings[cellIndex].startsWith('Check-in') ? report.records[index].date : undefined}>
                 {cellIndex === 0 && collection !== 'maintenance' ? (
                   <div className="member-table-person">
                     <ProfileAvatar user={{ name: cell }} />
@@ -309,11 +378,13 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
               )}
               {membership && (
                 <button
-                  className="btn sm"
+                  className="btn report-icon-button"
                   type="button"
+                  title="Renew membership"
+                  aria-label={`Renew membership for ${row[0]}`}
                   onClick={() => onMemberAction('renew', report.records[index])}
                 >
-                  Renew
+                  <Icon name="renew" size={19} />
                 </button>
               )}
             </td>
@@ -322,7 +393,7 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
       </DataTable>
       <div className="report-total">
         <strong>
-          {total === null
+          {!ready ? '—' : total === null
             ? `${report.rows.length} ${title.toLowerCase()}`
             : `Total: ${new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(total)}`}
         </strong>
@@ -372,40 +443,13 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
               </div>
             </>
           ) : dialog.mode === 'renew' ? (
-            <form
-              className="mf"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const member = data.members.find(
-                  (item) => item.id === new FormData(event.currentTarget).get('memberId')
-                )
-                if (member) {
-                  setDialog(null)
-                  onMemberAction('renew', member)
-                }
+            <RenewMembershipForm
+              members={data.members}
+              onRenew={(member) => {
+                setDialog(null)
+                onMemberAction('renew', member)
               }}
-            >
-              <label className="field">
-                Member
-                <select className="clay-in" name="memberId" required defaultValue="">
-                  <option value="" disabled>
-                    Choose a member
-                  </option>
-                  {data.members
-                    .filter((member) => ['user', 'member'].includes(member.role))
-                    .map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <div className="ma">
-                <button className="btn" type="submit">
-                  Continue to renewal
-                </button>
-              </div>
-            </form>
+            />
           ) : (
             <RecordForm
               kind={collection}

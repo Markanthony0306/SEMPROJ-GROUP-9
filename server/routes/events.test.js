@@ -116,7 +116,7 @@ test('stream tickets are scoped and alerts are isolated by role and account', as
 test('equipment routes announce saved changes once and skip a repeated condition', async () => {
   const handlers = {}
   const app = Object.fromEntries(
-    ['get', 'post', 'patch'].map((method) => [
+    ['get', 'post', 'patch', 'delete'].map((method) => [
       method, (_path, ...callbacks) => { handlers[method] = callbacks.at(-1) }
     ])
   )

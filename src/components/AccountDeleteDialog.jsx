@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import Dialog from './Dialog'
-import { RockyDeleteError } from './gorilla/GorillaAssistant'
+import { PulsyDeleteError } from './pulsy/PulsyAssistant'
 
 export default function AccountDeleteDialog({ account, onClose, onDeleted }) {
   const { token } = useAuth()
@@ -85,7 +85,7 @@ export default function AccountDeleteDialog({ account, onClose, onDeleted }) {
           />
         </label>
 
-        {error && <RockyDeleteError message={error} />}
+        {error && <PulsyDeleteError message={error} />}
 
         <div className="ma">
           <button

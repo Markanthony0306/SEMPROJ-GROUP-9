@@ -54,16 +54,14 @@
   color: var(--text);
   padding: 12px;
   background: var(--card2);
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .app #nav {
   overflow-x: hidden;
   padding: 6px;
   margin-inline: -6px;
 }
-.app #nav .nav:hover {
-  transform: none;
-}
+/* Sidebar hover uses orange claymorphism (req 2) - keep lift from base rule. */
 .app .nav > svg {
   flex-shrink: 0;
 }
@@ -74,7 +72,7 @@
   min-width: 24px;
   min-height: 24px;
   padding: 2px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--red);
   color: #fff;
   font-size: 11px;
@@ -82,7 +80,7 @@
   font-variant-numeric: tabular-nums;
 }
 .app .nav.on .nav-notification-count {
-  background: #fff;
+  background: var(--surface, #FAF5EC);
   color: #a83f00;
 }
 .app .av {
@@ -117,7 +115,7 @@
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--id);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--card2);
   color: var(--text);
   font-size: 16px;
@@ -132,59 +130,19 @@
 .app .table-toolbar select {
   min-height: 44px;
   border: 1px solid var(--id);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--card2);
   color: var(--text);
   font-size: 14px;
   padding: 10px;
   width: 100%;
 }
-.record-pagination {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  padding-top: 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.record-pagination nav {
-  display: flex;
-  gap: 6px;
-}
-.record-pagination button {
-  min-height: 44px;
-  padding-inline: 10px;
-  border: 1px solid var(--id);
-  border-radius: 10px;
-  background: var(--card2);
-  color: var(--text);
-  cursor: pointer;
-}
-.record-pagination button:disabled {
-  color: var(--muted);
-  opacity: .55;
-  cursor: default;
-}
-.record-pagination button:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .record-page-enter {
-    animation: record-page-in 160ms ease-out;
-  }
-}
-@keyframes record-page-in {
-  from { opacity: .65; }
-  to { opacity: 1; }
-}
 .app .bub {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--card2);
   color: var(--orange);
   flex-shrink: 0;
@@ -195,22 +153,13 @@
 }
 .app .data-table table {
   width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
   font-size: 14px;
 }
 .app .data-table th,
 .app .data-table td {
-  padding: 16px 12px;
-  border-bottom: 1px solid var(--id);
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
-}
-.app .data-table th {
-  background: var(--card2);
-  color: var(--muted);
-  font-size: 12px;
 }
 .app .data-table th button {
   background: transparent;
@@ -271,7 +220,7 @@
 }
 .app .photo-picker input::file-selector-button {
   border: 1px solid var(--id);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--card2);
   color: var(--text);
   padding: 10px 12px;
@@ -296,9 +245,9 @@
   width: min(360px, 100%);
   padding: 20px 18px 14px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: #fff;
-  background: linear-gradient(180deg, #003049 0%, #0d2b3e 67%, #f77f00 100%);
+  background: linear-gradient(180deg, #003049 0%, #0d2b3e 67%, var(--color-primary) 100%);
   box-shadow: 0 16px 34px rgba(43, 36, 90, 0.2);
 }
 .app .member-qr-card-header {
@@ -308,7 +257,7 @@
   margin-bottom: 16px;
 }
 .app .member-qr-card-header strong {
-  color: #fcbf49;
+  color: var(--gold);
   font-size: clamp(28px, 8vw, 38px);
   font-weight: 850;
   letter-spacing: -1.8px;
@@ -324,11 +273,11 @@
   display: grid;
   justify-items: center;
   gap: 9px;
-  width: min(344px, 100%);
+  width: min(280px, 100%);
   margin: 0 auto;
-  padding: 10px 4px 14px;
-  border-radius: 18px;
-  background: #fff;
+  padding: 15px 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface, #FAF5EC);
   color: #1c2130;
 }
 .app .member-qr-card-tag {
@@ -349,10 +298,10 @@
   white-space: nowrap;
 }
 .app .member-qr-image {
-  width: min(316px, 100%);
+  width: min(210px, 100%);
   height: auto;
-  background: #fff;
-  border-radius: 12px;
+  background: var(--surface, #FAF5EC);
+  border-radius: var(--radius);
   padding: 4px;
 }
 .app .member-qr-card-expiry {
@@ -366,7 +315,7 @@
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(145deg, #f77f00, #d62828);
+  background: var(--color-primary);
   color: #fff;
   font-size: 12px;
   font-weight: 750;

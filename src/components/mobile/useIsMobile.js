@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// React and CSS share the exact same breakpoint, including 768px.
-const query = '(max-width: 768px)'
+// React and CSS share the same mobile breakpoint (spec: mobile up to 639px).
+const query = '(max-width: 639px)'
 
 function subscribe(onChange) {
   const media = window.matchMedia(query)

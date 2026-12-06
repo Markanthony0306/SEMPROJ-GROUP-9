@@ -17,10 +17,6 @@ const endpoints = {
   payments: {
     path: '/analytics/monthly-payments',
     ready: (data) => Array.isArray(data.methods) && Number.isFinite(data.totalAmount)
-  },
-  motivation: {
-    path: '/motivation',
-    ready: (data) => Boolean(data.text && data.author && data.source && data.date)
   }
 }
 
@@ -51,7 +47,7 @@ export default function useDashboardData(token, revision, eventId) {
           }))
       }
     }
-    // Let slow cards finish. Coalesce overlapping Rocky events into one follow-up instead of aborting the current read.
+    // Let slow cards finish. Coalesce overlapping Pulsy events into one follow-up instead of aborting the current read.
     let pending = false
     let queued = false
     let timer

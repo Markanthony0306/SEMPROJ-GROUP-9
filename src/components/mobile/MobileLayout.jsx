@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { useAuth } from '../../auth/AuthContext'
+import { useEffect, useState } from 'react'
 import { DashboardSheetContext } from '../Dialog'
 import DoodleBackground from '../DoodleBackground'
 import BottomNav from './BottomNav'
@@ -9,7 +8,7 @@ import './mobile.css'
 
 const ADMIN_MORE = [
   ['Equipment', 'Equipment monitoring', 'dumbbell'],
-  ['Reports', 'Reports', 'chart'],
+  ['Reports', 'Reports', 'file'],
   ['Notifications', 'Email reminders', 'mail'],
   ['Settings', 'Settings', 'sliders']
 ]
@@ -23,23 +22,19 @@ const activitySections = ['Activities', 'Attendance', 'Payments']
 export default function MobileLayout({
   activeSection,
   onSectionChange,
-  onSignOut,
   onCreateMember,
   role,
   className,
-  loading,
-  Brand,
+  mainRef,
+  profile,
   Icon,
-  dark,
-  toggle,
   children,
   content,
+  loading = false,
   dialogs,
   qr
 }) {
   const [sheet, setSheet] = useState('')
-  const scroller = useRef(null)
-  const { signOutPending, signOutError, clearSignOutError } = useAuth()
   const admin = role === 'admin'
   const activityTab = activitySections.includes(activeSection)
   const active =
@@ -50,31 +45,17 @@ export default function MobileLayout({
         : ['Dashboard', 'Members', 'Membership'].includes(activeSection)
           ? activeSection
           : 'More'
-  const title = activeSection === 'Dashboard' ? 'Overview' : activeSection
   const moreLinks = admin ? ADMIN_MORE : MEMBER_MORE
 
   useEffect(() => {
-    scroller.current?.scrollTo(0, 0)
-  }, [activeSection])
+    mainRef.current?.scrollTo(0, 0)
+  }, [activeSection, mainRef])
 
   return (
     <DashboardSheetContext.Provider value={true}>
       <div className={`app ${className} fitpulse-mobile`}>
         <DoodleBackground />
-        <header className="fitpulse-mobile-header">
-          <div className="logo brand">
-            <Brand />
-          </div>
-          <button
-            type="button"
-            className="ib fitpulse-icon-button"
-            onClick={toggle}
-            aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-          >
-            <Icon name={dark ? 'sun' : 'moon'} />
-          </button>
-        </header>
-        <main className="fitpulse-mobile-scroll" ref={scroller}>
+        <main className="fitpulse-mobile-scroll fitpulse-transition-view" ref={mainRef}>
           <div className="fitpulse-mobile-content" aria-busy={loading}>
             {((activityTab && activeSection !== 'Activities') ||
               (active === 'More' && activeSection !== 'More')) && (
@@ -86,7 +67,7 @@ export default function MobileLayout({
                 ← {active}
               </button>
             )}
-            <h1>{title}</h1>
+            <h1 className="dashboard-accessible-title">{activeSection}</h1>
             {children}
             {activeSection === 'More' ? (
               <div className="fitpulse-more-list">
@@ -98,20 +79,9 @@ export default function MobileLayout({
                     onClick={() => onSectionChange(destination)}
                   />
                 ))}
-                <MoreRow
-                  icon={<Icon name={dark ? 'sun' : 'moon'} />}
-                  label="Dark mode"
-                  role="switch"
-                  aria-checked={dark}
-                  trailing={dark ? 'On' : 'Off'}
-                  onClick={toggle}
-                />
-                <MoreRow
-                  icon={<Icon name="out" />}
-                  label="Sign out"
-                  trailing=""
-                  onClick={() => setSheet('sign-out')}
-                />
+                <div className="sidebar-account">
+                  {profile}
+                </div>
               </div>
             ) : (
               content
@@ -130,20 +100,6 @@ export default function MobileLayout({
         {sheet === 'qr' && (
           <BottomSheet title="My QR" onClose={() => setSheet('')}>
             {qr}
-          </BottomSheet>
-        )}
-        {sheet === 'sign-out' && (
-          <BottomSheet title="Sign out?" onClose={() => { clearSignOutError(); setSheet('') }}>
-            <p className="modal-copy">Are you sure you want to sign out of FitPulse?</p>
-            {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
-            <div className="ma">
-              <button className="btn ghost" type="button" disabled={signOutPending} onClick={() => { clearSignOutError(); setSheet('') }}>
-                Cancel
-              </button>
-              <button className="btn" type="button" disabled={signOutPending} onClick={onSignOut}>
-                {signOutPending ? 'Signing out…' : 'Sign out'}
-              </button>
-            </div>
           </BottomSheet>
         )}
       </div>

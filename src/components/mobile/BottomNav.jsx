@@ -1,14 +1,14 @@
-// The primary action occupies the middle slot without changing the other tabs.
 export default function BottomNav({ active, select, createMember, showQr, admin, Icon }) {
+  // Destinations match the section names in the dashboard shell.
   const tabs = [
-    ['Dashboard', 'Overview', 'home'],
-    admin ? ['Members', 'Members', 'users'] : ['Membership', 'Membership', 'card'],
+    ...(admin ? [['Dashboard', 'Dashboard', 'home'], ['Members', 'Members', 'users']]
+      : [['Membership', 'Membership', 'card']]),
     null,
     ['Activities', 'Activities', 'chart'],
     ['More', 'More', 'menu']
   ]
   return (
-    <nav className="fitpulse-bottom-nav" aria-label="Dashboard navigation">
+    <nav className="fitpulse-bottom-nav" aria-label="Main navigation">
       {tabs.map((tab) => {
         if (!tab) {
           return (

@@ -98,11 +98,11 @@ export function QrChart({ data }) {
           detail="Share of recorded valid scans"
         />
       ) : (
-        <p className="pulse-empty">No scans recorded this month.</p>
+        <p className="pulse-empty">No scans yet</p>
       )}
       <small className="pulse-note">
         {complete
-          ? 'Rejected scans count from the start of tracking.'
+          ? 'Valid scans as a share of this month’s recorded scans. Rejected scans count from the start of tracking.'
           : 'Only valid scans are tracked. Rejection history is unavailable.'}
       </small>
     </>

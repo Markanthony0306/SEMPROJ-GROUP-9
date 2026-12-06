@@ -7,19 +7,12 @@ import { filterMemberRecords } from '../../utils/membership'
 // Desktop and mobile use the same search fields and matching rules.
 export default function AdminMembersSection({ query, setQuery, currentUser, setModal, members, pending, date }) {
   return (
-      <article className="card clay">
-        <h2>Member Records</h2>
-        <div className="bar">
-          <label className="sbox clay-in">
-            Search{' '}
-            <input
-              value={query}
-              placeholder="Name, member ID, email, or phone"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
+      <article className="card clay member-records-card">
+        <div className="record-section-heading">
+          <h2>Member Records</h2>
           {currentUser?.role === 'admin' && (
-            <button className="btn" onClick={() => setModal({ kind: 'create' })}>
+            <button className="btn" type="button" onClick={() => setModal({ kind: 'create' })}>
+              <Icon name="plus" size={18} />
               Create Account
             </button>
           )}
@@ -27,7 +20,21 @@ export default function AdminMembersSection({ query, setQuery, currentUser, setM
 
         <DataTable
           searchable={false}
+          filterKey={query.trim().toLowerCase()}
+          caption="Member records"
           headings={['ID', 'Name', 'Contact', 'Plan', 'Expires', 'Status', 'Actions']}
+          searchControl={(
+            <label>
+              <span>Search members <kbd className="search-shortcut" aria-hidden="true">/</kbd></span>
+              <input
+                type="search"
+                aria-keyshortcuts="/"
+                value={query}
+                placeholder="Name, member ID, email, or phone"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          )}
         >
           {filterMemberRecords(members, query)
             .map((member) => {
@@ -51,17 +58,18 @@ export default function AdminMembersSection({ query, setQuery, currentUser, setM
                     <small className="table-secondary">{member.phone || 'No phone added'}</small>
                   </td>
                   <td>{member.plan}</td>
-                  <td>{date(member.membershipEnd)}</td>
+                  <td className="table-date">{date(member.membershipEnd)}</td>
                   <td>
                     <Pill status={membershipStatus} />
                     {showAccountStatus && (
                       <small className="table-secondary">Account {member.status}</small>
                     )}
                   </td>
-                  <td className="acts member-record-actions">
+                  <td className="acts">
                     <button
                       className="report-icon-button"
                       type="button"
+                      title="View member"
                       aria-label={`View ${member.name}`}
                       onClick={() => setModal({ kind: 'view', member })}
                     >
@@ -70,6 +78,7 @@ export default function AdminMembersSection({ query, setQuery, currentUser, setM
                     <button
                       className="report-icon-button"
                       type="button"
+                      title="Edit member"
                       aria-label={`Edit ${member.name}`}
                       onClick={() => setModal({ kind: 'edit', member })}
                     >
@@ -77,13 +86,14 @@ export default function AdminMembersSection({ query, setQuery, currentUser, setM
                     </button>
                     {currentUser?.role === 'admin' && (
                       <button
-                        className="btn sm danger"
+                        className="report-icon-button is-danger"
                         type="button"
+                        title="Delete account"
                         aria-label={`Delete account for ${member.name}`}
                         disabled={pending}
                         onClick={() => setModal({ kind: 'delete-account', member })}
                       >
-                        Delete
+                        <Icon name="delete-data" size={19} />
                       </button>
                     )}
                   </td>

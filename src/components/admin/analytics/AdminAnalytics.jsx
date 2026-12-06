@@ -21,7 +21,14 @@ const validPayload = {
     Number.isFinite(data.revenueThisMonth),
   payments: (data) => Array.isArray(data.methods) && Number.isFinite(data.total)
 }
+const chartViews = [
+  ['Attendance', AttendanceChart],
+  ['Membership', MembershipStatusChart],
+  ['Revenue', RevenueChart],
+  ['Payment methods', PaymentMethodsChart]
+]
 
+// Keep the existing API paths while presenting Dashboard throughout the interface.
 function useAnalyticsResource(path, token, refreshKey) {
   const [state, setState] = useState({ data: null, loading: true, error: '' })
   const [attempt, setAttempt] = useState(0)
@@ -31,7 +38,7 @@ function useAnalyticsResource(path, token, refreshKey) {
     apiRequest(`/analytics/${path}`, { token, signal: controller.signal })
       .then((data) => {
         if (!validPayload[path](data))
-          throw new Error('The analytics response was incomplete. Please try again.')
+          throw new Error('The dashboard response was incomplete. Please try again.')
         if (!controller.signal.aborted) setState({ data, loading: false, error: '' })
       })
       .catch((cause) => {
@@ -45,10 +52,13 @@ function useAnalyticsResource(path, token, refreshKey) {
 
 export default function AdminAnalytics({ refreshKey }) {
   const { token } = useAuth()
+  const [selectedChart, setSelectedChart] = useState(0)
   const attendance = useAnalyticsResource('attendance', token, refreshKey)
   const membership = useAnalyticsResource('membership-status', token, refreshKey)
   const revenue = useAnalyticsResource('revenue', token, refreshKey)
   const payments = useAnalyticsResource('payments', token, refreshKey)
+  const Chart = chartViews[selectedChart][1]
+  const chartResource = [attendance, membership, revenue, payments][selectedChart]
   const stats = [
     {
       label: 'Total members',
@@ -78,10 +88,10 @@ export default function AdminAnalytics({ refreshKey }) {
   ]
   return (
     <div className="admin-analytics">
-      <section className="analytics-stats" aria-label="Gym analytics totals">
+      <section className="analytics-stats clay" aria-label="Dashboard totals">
         {stats.map(({ label, value, resource, icon, danger }) => (
           <article
-            className={`clay analytics-stat${danger ? ' analytics-stat-danger' : ''}`}
+            className={`analytics-stat${danger ? ' analytics-stat-danger' : ''}`}
             key={label}
             aria-busy={resource.loading}
           >
@@ -104,11 +114,21 @@ export default function AdminAnalytics({ refreshKey }) {
           </article>
         ))}
       </section>
-      <section className="analytics-grid" aria-label="Gym analytics charts">
-        <AttendanceChart {...attendance} />
-        <MembershipStatusChart {...membership} />
-        <RevenueChart {...revenue} />
-        <PaymentMethodsChart {...payments} />
+      <section className="analytics-grid" aria-label="Dashboard charts">
+        <div className="analytics-chart-controls" role="group" aria-label="Choose a chart">
+          {chartViews.map(([label], index) => (
+            <button
+              key={label}
+              className="btn sm ghost"
+              type="button"
+              aria-pressed={selectedChart === index}
+              onClick={() => setSelectedChart(index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <Chart {...chartResource} />
       </section>
     </div>
   )

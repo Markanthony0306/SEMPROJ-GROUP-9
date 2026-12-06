@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiRequest } from '../utils/api'
+import { recordBlink } from '../../shared/faceMotion.js'
 import './IdentityCamera.css'
 
 // Live previews are sampled in memory. Nothing is stored, and server guidance
@@ -40,7 +41,7 @@ function changeFromPrevious(current, last) {
 export default function IdentityCamera({ instruction, facingMode = 'user', onCapture, disabled = false, overlay = '', side = '', captureLabel = 'Capture photo', guide = null, autoCapture = false }) {
   const video = useRef(null)
   const stream = useRef(null)
-  const motion = useRef({ neutral: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 })
+  const motion = useRef({ neutral: null, neutralYaw: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 })
   const captureSent = useRef(false)
   const onCaptureRef = useRef(onCapture)
   onCaptureRef.current = onCapture
@@ -96,7 +97,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
   useEffect(() => { captureSent.current = false }, [guideType, guideStage, guideTicket, guideChallenge, guideIdType, guideFirstName, guideLastName, deviceId])
 
   useEffect(() => {
-    motion.current = { neutral: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 }
+    motion.current = { neutral: null, neutralYaw: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0, blinks: [], open: null, closed: null }
     setLiveReady(!guideType)
     setLiveMessage('Starting live image check…')
     if (!ready || !guideType || disabled) return
@@ -140,22 +141,51 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
           if (stable) captureAutomatically()
         } else if (!result.found || !Number.isFinite(result.yaw)) {
           state.count = 0
+          state.open = null
+          state.closed = null
+          if (guideStage === 'blinks') state.blinks = []
           setLiveReady(false)
           setLiveMessage(result.message || 'Move closer so your face is visible.')
+        } else if (!result.centered || !result.closeReady) {
+          state.count = 0
+          state.neutral = null
+          state.neutralYaw = null
+          state.turned = null
+          state.blinks = []
+          state.open = null
+          state.closed = null
+          setLiveReady(false)
+          setLiveMessage(!result.centered
+            ? 'Center your face inside the oval.'
+            : result.message || 'Move a little closer to the camera.')
         } else {
           const angle = result.yaw
-          if (guideStage === 'front') {
-            state.count = Math.abs(angle) < .15 ? state.count + 1 : 0
+          if (guideStage === 'blinks') {
+            if (Math.abs(angle) > .15) {
+              state.open = null; state.closed = null; state.blinks = []
+              setLiveReady(false)
+              setLiveMessage('Look straight ahead before blinking.')
+            } else {
+              const count = recordBlink(state, result.eyeRatio, photo)
+              setLiveMessage(`Blink slowly, holding eyes closed briefly: ${count} of 3 completed.`)
+              setLiveReady(count === 3)
+              if (count === 3) captureAutomatically({ blinks: state.blinks })
+            }
+          } else if (guideStage === 'front') {
+            state.count = Math.abs(angle) < .15 && result.closeReady ? state.count + 1 : 0
             setLiveReady(state.count >= 2)
-            setLiveMessage(state.count >= 2 ? 'Face aligned. Capturing automatically…' : 'Look straight into the camera and hold still.')
+            setLiveMessage(state.count >= 2
+              ? 'Face aligned. Capturing automatically…'
+              : Math.abs(angle) >= .15 ? 'Look straight ahead at the camera.' : 'Hold still…')
             if (state.count >= 2) captureAutomatically()
           } else if (!state.neutral) {
             if (Math.abs(angle) < .13) {
               state.neutral = photo
+              state.neutralYaw = angle
               setLiveMessage(`Face centered. Now turn ${guideStage.toUpperCase()} slowly.`)
             } else setLiveMessage('Look straight at the camera first, then turn your head.')
           } else {
-            const turned = Math.abs(angle) > .20
+            const turned = Math.abs(angle) > .20 && Math.abs(angle - state.neutralYaw) >= .20
             const opposite = oppositeYaw == null || angle * oppositeYaw < 0
             if (turned && opposite) {
               state.count++
@@ -180,7 +210,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
       } finally { polling = false }
     }
     void poll()
-    const interval = setInterval(poll, 1150)
+    const interval = setInterval(poll, guideStage === 'blinks' ? 250 : 1150)
     return () => { active = false; clearInterval(interval) }
   }, [ready, disabled, guideType, guideStage, guideTicket, guideChallenge, guideToken, guideIdType, guideFirstName, guideLastName, side, oppositeYaw])
 
@@ -188,7 +218,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
     if (!ready || disabled || captureSent.current || !video.current || (guideType && !liveReady)) return
     const photo = photograph(video.current, 1280, .87)
     if (!photo) return
-    const evidence = guideType === 'face' && guideStage !== 'front'
+    const evidence = guideStage === 'blinks' ? { blinks: motion.current.blinks } : guideType === 'face' && guideStage !== 'front'
       ? { neutral: motion.current.neutral, turned: motion.current.turned, yaw: motion.current.yaw }
       : null
     captureSent.current = true

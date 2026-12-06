@@ -5,6 +5,7 @@ import {
 import { BiometricError } from '../services/biometricEngine.js'
 import { consumeEnrollmentTicket, issueEnrollmentTicket, issueProof } from '../services/identityProof.js'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
+import { faceVerificationRequired, isMissingFaceVerificationTimestampColumn } from '../lib/faceVerificationPolicy.js'
 
 const FAILED_LOGIN_LIMIT = 5
 const LOGIN_LOCK_MS = 15 * 60_000
@@ -119,11 +120,20 @@ export function passwordLoginHandler({
       bucket.failed = 0
       if (!bucket.pending) attempts.delete(key)
 
-      const { data: profile, error: profileError } = await supabase
+      let { data: profile, error: profileError } = await supabase
         .from('users')
-        .select('id, auth_user_id, role_id, name, email, phone_number, status, member_terms_version')
+        .select('id, auth_user_id, role_id, name, email, phone_number, status, member_terms_version, face_verified_at')
         .eq('auth_user_id', authUser.id)
         .maybeSingle()
+      if (isMissingFaceVerificationTimestampColumn(profileError)) {
+        const fallback = await supabase
+          .from('users')
+          .select('id, auth_user_id, role_id, name, email, phone_number, status, member_terms_version')
+          .eq('auth_user_id', authUser.id)
+          .maybeSingle()
+        profile = fallback.data
+        profileError = fallback.error
+      }
       if (profileError) throw new Error('Unable to load the linked account profile.')
       if (!profile || profile.status !== 'active')
         return res.status(403).json({
@@ -167,7 +177,7 @@ export function passwordLoginHandler({
         if (faceError && !['42P01', 'PGRST205'].includes(faceError.code))
           throw new Error('Unable to check biometric enrollment.')
         if (enrollment) {
-          requiresFace = true
+          requiresFace = faceVerificationRequired(profile.face_verified_at)
         } else if (!faceError) {
           const { data: policy, error: policyError } = await supabase
             .from('fitpulse_identity_policy')

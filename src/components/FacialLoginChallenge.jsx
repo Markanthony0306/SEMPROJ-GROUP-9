@@ -70,7 +70,7 @@ export default function FacialLoginChallenge({ challenge, onVerified, onCancel }
           <div className={stage === 'front' ? 'current' : ''}>○ Normal view</div>
         </div>
         <div className="fp-verification-footer">
-          <p>All captures are checked by the server before sign-in.</p>
+          <p>All captures are checked by the server. After a successful scan, your next face check is due in 14 days.</p>
           <button className="btn ghost" type="button" disabled={busy} onClick={onCancel}>Cancel login</button>
           <button className="btn ghost" type="button" disabled={busy} onClick={() => { setStage('right'); setFrames({}); setMotion({}); setError('') }}>Restart scan</button>
         </div>

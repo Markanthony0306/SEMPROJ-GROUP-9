@@ -1,3 +1,5 @@
+import { displayDate } from './displayDate.js'
+
 const manilaDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Manila',
   year: 'numeric',
@@ -33,11 +35,10 @@ export function activityBuckets(records, range = 'week', metric = 'attendance', 
         timeZone: 'UTC',
         [monthly ? 'month' : 'weekday']: 'short'
       }),
-      description: date.toLocaleDateString('en-PH', {
-        timeZone: 'UTC',
-        month: 'long',
-        ...(monthly ? { year: 'numeric' } : { day: 'numeric', year: 'numeric' })
-      })
+      // A full date uses the same Manila format as attendance records.
+      description: monthly ? date.toLocaleDateString('en-PH', {
+        timeZone: 'UTC', month: 'long', year: 'numeric'
+      }) : displayDate(date)
     }
   })
   const byKey = new Map(buckets.map((bucket) => [bucket.key, bucket]))

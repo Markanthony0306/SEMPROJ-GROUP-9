@@ -1,15 +1,15 @@
 /* Mobile layout uses the dashboard theme for surfaces, text, and controls. */
-@media (max-width: 768px) {
+@media (max-width: 639px) {
   .app.fitpulse-mobile:is(.admin-app, .member-app) {
     --line: var(--id);
     --accent: var(--orange);
     --out: 5px 6px 14px var(--sd), -4px -4px 12px var(--sl), inset 1px 1px 2px var(--il);
     --in: inset 2px 3px 7px var(--id), inset -2px -2px 6px var(--sl);
-    --bar-height: calc(66px + env(safe-area-inset-bottom));
+    --bar-height: calc(66px + var(--safe-bottom));
     --edge: clamp(12px, 4vw, 24px);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     height: 100dvh;
     min-height: 0;
@@ -20,23 +20,11 @@
     background: var(--bg);
   }
 
-  .app.fitpulse-mobile > .fitpulse-mobile-header {
-    min-height: 0;
-    position: relative;
-    top: auto;
-    display: flex;
-    justify-content: space-between;
-    margin-inline: max(var(--edge), env(safe-area-inset-left))
-      max(var(--edge), env(safe-area-inset-right));
-    padding: 9px 0;
-    padding-top: max(9px, env(safe-area-inset-top));
-    border-bottom: 1px solid var(--line);
-    z-index: 1;
+  [data-theme='dark'] .app.fitpulse-mobile:is(.admin-app, .member-app) {
+    --out: 4px 5px 9px var(--sd), -2px -2px 5px var(--sl), inset 1px 1px 2px var(--il);
+    --in: inset 2px 2px 4px var(--id), inset -1px -1px 3px var(--sl);
   }
 
-  .fitpulse-mobile-header .brand {
-    gap: 5px;
-  }
   .fitpulse-mobile button:focus-visible,
   dialog.fitpulse-bottom-sheet button:focus-visible,
   dialog.fitpulse-bottom-sheet input:focus-visible,
@@ -59,8 +47,8 @@
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 0 max(var(--edge), env(safe-area-inset-right))
-      calc(130px + env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+    padding: var(--safe-top) max(var(--edge), var(--safe-right))
+      calc(var(--bar-height) + 42px) max(var(--edge), var(--safe-left));
   }
 
   .fitpulse-mobile-content {
@@ -95,12 +83,18 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     min-height: var(--bar-height);
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    border-radius: 26px 26px 0 0;
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--card);
     box-shadow:
       0 -5px 20px var(--sd),
       inset 0 1px 1px var(--il);
+  }
+  [data-theme='dark'] .fitpulse-bottom-nav {
+    box-shadow: 0 -3px 10px var(--sd), inset 0 1px 1px var(--sl);
+  }
+  .member-app .fitpulse-bottom-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .fitpulse-bottom-nav button {
     position: relative;
@@ -113,7 +107,7 @@
     min-height: 66px;
     padding: 8px 1px 9px;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--muted);
     font-size: 11px;
@@ -177,7 +171,7 @@
     min-height: 84px;
     padding: 11px;
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--radius);
     background: var(--card);
     box-shadow: var(--out);
   }
@@ -200,7 +194,7 @@
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: 13px;
+    border-radius: var(--radius);
     background: var(--gold);
     color: var(--navy);
     box-shadow: inset 1px 1px 2px #ffffff71;
@@ -241,7 +235,7 @@
     min-height: 44px;
     padding: 3px 6px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: transparent;
     color: color-mix(in srgb, var(--orange), var(--navy) 48%);
     font-size: 13px;
@@ -280,7 +274,7 @@
     min-height: 60px;
     padding: 9px 11px;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: var(--radius);
     background: var(--card);
     color: var(--text);
     text-align: left;
@@ -355,7 +349,7 @@
     align-items: center;
     gap: 8px;
     padding: 0 12px;
-    border-radius: 14px;
+    border-radius: var(--radius);
     background: var(--card);
     color: var(--muted);
     box-shadow: var(--in);
@@ -388,25 +382,30 @@
     position: relative;
     width: min(640px, 100%);
     max-width: 100%;
-    max-height: min(92%, calc(100dvh - env(safe-area-inset-top)));
+    max-height: min(92%, calc(100dvh - var(--safe-top)));
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 23px max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom))
-      max(16px, env(safe-area-inset-left));
-    border-radius: 28px 28px 0 0;
-    background: var(--card);
-    color: var(--text);
-    box-shadow: var(--out);
+    padding: 0 max(16px, var(--safe-right)) calc(18px + var(--safe-bottom))
+      max(16px, var(--safe-left));
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--dialog-surface, var(--card));
+    color: var(--dialog-ink, var(--text));
     animation: fitpulse-sheet-in 240ms ease-out both;
+    translate: 0 var(--sheet-drag, 0px);
   }
-  dialog.fitpulse-bottom-sheet > .experience-dialog::before {
+  .fitpulse-sheet-grip {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    user-select: none;
+  }
+  .fitpulse-sheet-grip[data-swipe] {
+    touch-action: none;
+  }
+  .fitpulse-sheet-grip::before {
     content: '';
-    position: absolute;
-    top: 8px;
-    left: 50%;
     width: 38px;
     height: 4px;
-    translate: -50% 0;
     border-radius: 99px;
     background: var(--muted);
     opacity: 0.55;
@@ -450,6 +449,12 @@
   }
 }
 
+@media (min-width: 640px) {
+  .fitpulse-sheet-grip {
+    display: none;
+  }
+}
+
 @keyframes fitpulse-sheet-in {
   from {
     transform: translateY(100%);
@@ -457,6 +462,16 @@
 }
 
 @media (max-width: 360px) {
+  .fitpulse-bottom-nav button {
+    grid-template-rows: 23px 26px;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .fitpulse-bottom-nav button > span:last-child {
+    max-width: 100%;
+    padding-inline: 3px;
+  }
   .fitpulse-stat {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;

@@ -2,17 +2,25 @@
 :root {
   --navy: #003049;
   --red: #d62828;
-  --orange: #f77f00;
+  --orange: var(--color-primary);
   --gold: #fcbf49;
-  --bg: #d5dfee;
-  --card: #f5f8fd;
-  --card2: #e7edf7;
-  --text: #0d2b3e;
-  --muted: #566d80;
-  --sd: rgba(64, 92, 135, 0.3);
-  --sl: rgba(255, 255, 255, 0.95);
-  --id: rgba(64, 92, 135, 0.16);
-  --il: rgba(255, 255, 255, 0.9);
+  /* Warm off-white light surfaces (no pure white). */
+  --bg: #F3EDE4;
+  --surface: #FAF5EC;
+  --surface-2: #EDE4D6;
+  --card: var(--surface);
+  --card2: var(--surface-2);
+  --text: #1F2A37;
+  --text-muted: #4B5563;
+  --muted: var(--text-muted);
+  --sd: rgba(120, 90, 50, 0.18);
+  --sl: rgba(255, 250, 242, 0.92);
+  --id: rgba(120, 90, 50, 0.10);
+  --il: rgba(255, 250, 242, 0.88);
+  --clay-r: 16px;
+  --clay-shadow: 6px 6px 14px var(--sd), -4px -4px 10px var(--sl), inset 2px 2px 4px var(--il), inset -2px -2px 5px var(--id);
+  --clay-shadow-hover: 8px 10px 18px var(--sd), -5px -5px 12px var(--sl), inset 2px 2px 4px var(--il), inset -2px -2px 5px var(--id);
+  --clay-shadow-pressed: inset 4px 4px 8px var(--id), inset -3px -3px 6px var(--sl);
 }
 [data-theme='dark'] {
   --bg: #0a1f2f;
@@ -21,9 +29,9 @@
   --text: #f3e9d8;
   --muted: #92abbb;
   --sd: rgba(0, 0, 0, 0.55);
-  --sl: rgba(70, 120, 160, 0.22);
+  --sl: rgba(255, 255, 255, 0.05);
   --id: rgba(0, 0, 0, 0.35);
-  --il: rgba(130, 180, 220, 0.16);
+  --il: rgba(255, 255, 255, 0.05);
 }
 * {
   box-sizing: border-box;
@@ -46,7 +54,7 @@ svg {
 }
 .clay {
   background: var(--card);
-  border-radius: 24px;
+  border-radius: var(--radius);
   box-shadow:
     9px 9px 20px var(--sd),
     -7px -7px 16px var(--sl),
@@ -56,7 +64,7 @@ svg {
 .clay-in {
   background: var(--bg);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: var(--text);
   box-shadow:
     inset 3px 3px 8px var(--id),
@@ -101,7 +109,7 @@ h2,
   font-family: 'Fredoka', 'Baloo 2', 'Segoe UI', system-ui, sans-serif;
 }
 .clay {
-  border-radius: 28px;
+  border-radius: var(--radius);
 }
 .btn {
   border: 0;
@@ -135,13 +143,13 @@ h2,
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
   transition: left 0.65s ease;
 }
-.btn:hover {
+.btn:hover:not(:disabled) {
   transform: translateY(-4px);
   box-shadow:
     8px 14px 20px var(--sd),
     inset 2px 2px 4px rgba(255, 255, 255, 0.4);
 }
-.btn:hover::after {
+.btn:hover:not(:disabled)::after {
   left: 130%;
 }
 .btn.ghost {
@@ -156,7 +164,8 @@ h2,
 }
 .btn:disabled {
   opacity: 0.5;
-  pointer-events: none;
+  cursor: not-allowed;
+  transform: none;
 }
 #login {
   min-height: 100vh;
@@ -166,8 +175,8 @@ h2,
 }
 .theme-fab {
   position: fixed;
-  top: 18px;
-  right: 18px;
+  top: calc(18px + var(--safe-top));
+  right: calc(18px + var(--safe-right));
   z-index: 5;
   color: var(--orange);
   border-radius: 50%;
@@ -176,7 +185,7 @@ h2,
   width: 42px;
   height: 42px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -194,7 +203,7 @@ h2,
 .ib.sm {
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: var(--radius);
 }
 .lwrap {
   width: min(1120px, 100%);
@@ -302,7 +311,7 @@ h2,
 .soc {
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   display: grid;
   place-items: center;
   color: #fff;
@@ -462,7 +471,7 @@ h2,
   align-items: center;
   gap: 8px;
   padding: 11px 15px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: rgba(214, 40, 40, 0.12);
   color: var(--red);
   font-size: 13px;
@@ -566,8 +575,8 @@ h2,
 }
 #toast {
   position: fixed;
-  bottom: 22px;
-  right: 22px;
+  bottom: calc(22px + var(--safe-bottom));
+  right: calc(22px + var(--safe-right));
   padding: 14px 22px;
   font-weight: 700;
   font-size: 14px;
@@ -626,8 +635,44 @@ h2,
 [data-theme='dark'] #login {
   color-scheme: dark;
   --clay-shadow: rgba(0, 0, 0, 0.3);
-  --clay-highlight: rgba(130, 180, 220, 0.09);
+  --clay-highlight: rgba(255, 255, 255, 0.05);
   --clay-inset: rgba(0, 0, 0, 0.22);
+}
+/* Dark login clay stays molded; focus is a solid outline, never a halo. */
+[data-theme='dark'] #login .clay {
+  box-shadow:
+    6px 7px 12px var(--clay-shadow),
+    -2px -2px 6px var(--clay-highlight),
+    inset 1px 1px 3px var(--clay-highlight),
+    inset -2px -2px 4px var(--clay-inset);
+}
+[data-theme='dark'] .field input:focus,
+[data-theme='dark'] #login .field input:focus {
+  box-shadow:
+    inset 2px 2px 5px var(--id),
+    inset -2px -2px 5px var(--sl);
+  outline: 2px solid var(--admin-accent-ink, var(--orange));
+  outline-offset: 2px;
+}
+[data-theme='dark'] .inp:focus-within,
+[data-theme='dark'] #login .inp:focus-within {
+  border-color: var(--orange);
+  box-shadow:
+    inset 2px 2px 5px var(--id),
+    inset -2px -2px 5px var(--sl);
+  outline: 2px solid var(--admin-accent-ink, var(--orange));
+  outline-offset: 2px;
+}
+[data-theme='dark'] #login .inp.bad:focus-within {
+  border-color: var(--red);
+  outline-color: var(--red);
+}
+[data-theme='dark'] #login .clay-in:focus {
+  box-shadow:
+    inset 2px 2px 5px var(--clay-inset),
+    inset -1px -1px 3px var(--clay-highlight);
+  outline: 2px solid var(--admin-accent-ink, var(--orange));
+  outline-offset: 2px;
 }
 #login .lwrap {
   width: min(1200px, 100%);
@@ -698,7 +743,7 @@ h2,
 }
 #login .inp {
   height: 56px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   border: 1px solid var(--id);
   box-shadow:
     inset 3px 3px 7px var(--clay-inset),
@@ -730,7 +775,7 @@ h2,
 #login .inp input:-webkit-autofill {
   -webkit-text-fill-color: var(--text);
   box-shadow: inset 0 0 0 1000px var(--card2);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 #login .eye {
   min-width: 44px;
@@ -786,7 +831,7 @@ h2,
   gap: 5px;
   padding: 12px;
   border: 1px solid var(--id);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--card2);
   color: var(--text);
   font-size: 12px;
@@ -817,7 +862,7 @@ h2,
 }
 #login .lbtn {
   margin-top: 4px;
-  border-radius: 18px;
+  border-radius: var(--radius);
 }
 #login .lfoot {
   line-height: 1.6;
@@ -830,7 +875,7 @@ h2,
 }
 #login .clay-in {
   border: 1px solid var(--id);
-  border-radius: 18px;
+  border-radius: var(--radius);
   box-shadow:
     inset 3px 3px 7px var(--clay-inset),
     inset -2px -2px 5px var(--clay-highlight);
@@ -848,7 +893,7 @@ h2,
   outline-offset: 3px;
 }
 #login #toast {
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 44px - var(--safe-left) - var(--safe-right));
   line-height: 1.5;
 }
 .sr-only {
@@ -861,6 +906,17 @@ h2,
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+/* Dark mode: clay depth, no glow halos. */
+[data-theme="dark"] .field input:focus,
+[data-theme="dark"] .inp:focus-within,
+[data-theme="dark"] #login .inp:focus-within,
+[data-theme="dark"] #login .clay-in:focus {
+  box-shadow:
+    inset 2px 2px 5px var(--id),
+    inset -2px -2px 5px var(--sl);
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
 }
 @media (max-width: 900px) {
   #login .lwrap {
@@ -897,11 +953,11 @@ h2,
   #login .lform {
     padding: 28px 20px;
     gap: 20px;
-    border-radius: 20px;
+    border-radius: var(--radius);
   }
   #login .hero {
     padding: 24px;
-    border-radius: 20px;
+    border-radius: var(--radius);
   }
   #login .brandbar {
     font-size: 32px;
@@ -945,7 +1001,7 @@ h2,
   margin: 0;
 }
 html:has(#login) {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 @media (min-width: 901px) and (max-height: 750px) {
   #login {
@@ -964,7 +1020,8 @@ html:has(#login) {
 }
 @media (max-width: 900px) {
   #login {
-    padding: 54px 16px 12px;
+    padding: calc(54px + var(--safe-top)) max(16px, var(--safe-right))
+      calc(12px + var(--safe-bottom)) max(16px, var(--safe-left));
     align-items: start;
   }
   #login .lwrap {

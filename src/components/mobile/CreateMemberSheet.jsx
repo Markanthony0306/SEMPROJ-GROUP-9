@@ -10,40 +10,24 @@ const ID_TYPES = [
   ['ephilid', 'ePhilID / Digital National ID'],
   ['drivers_license', "Driver's License"],
   ['passport', 'Philippine Passport'],
-  ['student_id', 'Student ID'],
-  ['umid', 'UMID (Unified Multi-Purpose ID)'],
-  ['sss_id', 'SSS ID'],
-  ['gsis_id', 'GSIS ID'],
-  ['philhealth_id', 'PhilHealth ID'],
-  ['postal_id', 'Postal ID'],
-  ['prc_id', 'PRC Professional ID'],
-  ['voters_id', "Voter's ID"],
-  ['nbi_clearance', 'NBI Clearance']
+  ['umid', 'UMID']
 ]
 
-const PROGRESS = [
-  { key: 'details', label: 'Details' },
-  { key: 'id', label: 'ID scan' },
-  { key: 'face', label: 'Face' },
-  { key: 'closeup', label: 'Close-up' }
-]
-
-function Progress({ current }) {
-  const active = PROGRESS.findIndex(item => item.key === current)
-  return (
-    <nav className="fp-verification-progress" aria-label="Create member steps">
-      {PROGRESS.map(({ key, label }, index) => (
-        <div key={key} className={`fp-verification-progress-item ${index === active ? 'is-current' : ''} ${index < active ? 'is-complete' : ''}`} aria-current={index === active ? 'step' : undefined}>
-          <div className="fp-verification-track" />
-          <span>{label}</span>
-        </div>
-      ))}
-    </nav>
-  )
-}
+const PROGRESS = ['details', 'id', 'face', 'closeup']
 
 const EMPTY_DETAILS = { firstName: '', lastName: '', email: '', phone: '', plan: '' }
 const MAX_UPLOAD_BYTES = 4_000_000
+// HTML email validity with the API's required dotted domain: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address
+const MEMBER_EMAIL_PATTERN = /^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
+
+export function isMemberDetailsReady(details, plans, reEnrolling = false) {
+  return Boolean(
+    normalizeNamePart(details.firstName) && normalizeNamePart(details.lastName) &&
+    composeMemberName(details.firstName, details.lastName).length <= 100 &&
+    MEMBER_EMAIL_PATTERN.test(details.email.trim()) &&
+    (reEnrolling || (details.plan.trim() && details.plan.trim().length <= 100 && plans.some(plan => plan.plan_name === details.plan)))
+  )
+}
 
 function readIdentityFile(file, format) {
   if (!file) return Promise.resolve(null)
@@ -64,12 +48,15 @@ function readIdentityFile(file, format) {
  * verification and are never sent to the member-registration endpoint.
  * Front/back camera actions remain explicitly separate; PDF upload is one file.
  */
-export default function CreateMemberSheet({ plans, planOptionLabel, pending, error, fieldError, onClose, onCreate, token }) {
+export default function CreateMemberSheet({ plans, planError, onRetryPlans, planOptionLabel, pending, error, fieldError, onClose, onCreate, token, member }) {
   const [step, setStep] = useState('details')
-  const [details, setDetails] = useState(EMPTY_DETAILS)
+  const [details, setDetails] = useState(() => member
+    ? { ...EMPTY_DETAILS, firstName: member.firstName || '', lastName: member.lastName || '', email: member.email || '' }
+    : EMPTY_DETAILS)
   const [method, setMethod] = useState('Cash')
   const [idType, setIdType] = useState('')
   const [consent, setConsent] = useState(false)
+  const [idConfigured, setIdConfigured] = useState(false)
   const [idSide, setIdSide] = useState('front')
   const [idInputMode, setIdInputMode] = useState('camera')
   const [idPdf, setIdPdf] = useState(null)
@@ -77,15 +64,26 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
   const [idFront, setIdFront] = useState(null)
   const [idBack, setIdBack] = useState(null)
   const [idTicket, setIdTicket] = useState('')
-  const [faceTurn, setFaceTurn] = useState('right')
+  const [idDetails, setIdDetails] = useState(null)
+  const [faceTurn, setFaceTurn] = useState('blinks')
+  const [faceAttempts, setFaceAttempts] = useState(0)
   const [faceFrames, setFaceFrames] = useState({})
   const [faceMotion, setFaceMotion] = useState({})
   const [localPending, setLocalPending] = useState(false)
   const [localError, setLocalError] = useState('')
+  const [detailsAttempted, setDetailsAttempted] = useState(false)
   const busy = pending || localPending
-  const requiresBackSide = idType && !['passport', 'student_id'].includes(idType)
+  const requiresBackSide = idType && idType !== 'passport'
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
+  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member))
+  const detailErrors = {
+    firstName: !normalizeNamePart(details.firstName) ? 'Enter the first name.' : '',
+    lastName: !normalizeNamePart(details.lastName) ? 'Enter the last name.' : '',
+    email: !details.email.trim() ? 'Enter an email address.' : !MEMBER_EMAIL_PATTERN.test(details.email.trim()) ? 'Enter a valid email address.' : '',
+    plan: member || (details.plan.trim() && plans.some(plan => plan.plan_name === details.plan)) ? '' : 'Select a plan.'
+  }
+  const showDetailError = (name) => (detailsAttempted || Boolean(details[name]?.trim?.() ?? details[name])) && detailErrors[name]
 
   function moveTo(next) {
     setLocalError('')
@@ -93,27 +91,30 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
   }
 
   function resetIdScan() {
+    setIdConfigured(false)
     setIdFront(null)
     setIdBack(null)
     setIdPdf(null)
     setIdPdfName('')
     setIdTicket('')
+    setIdDetails(null)
     setIdSide('front')
     setFaceFrames({})
     setFaceMotion({})
-    setFaceTurn('right')
+    setFaceTurn('blinks')
     moveTo('id')
   }
 
   function goBack() {
     if (busy) return
     if (step === 'details') return onClose()
-    if (step === 'id') return moveTo('details')
+    if (step === 'id') return idConfigured ? resetIdScan() : moveTo('details')
+    if (step === 'review') return resetIdScan()
     if (step === 'face') return resetIdScan()
     if (step === 'closeup') {
       setFaceFrames({})
       setFaceMotion({})
-      setFaceTurn('right')
+      setFaceTurn('blinks')
       return moveTo('face')
     }
     return resetIdScan()
@@ -121,20 +122,25 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
 
   function submitDetails(event) {
     event.preventDefault()
+    if (busy) return
+    setDetailsAttempted(true)
+    const firstInvalid = ['firstName', 'lastName', 'email', ...(member ? [] : ['plan'])].find((name) => detailErrors[name])
+    if (firstInvalid) {
+      setLocalError(detailErrors[firstInvalid])
+      event.currentTarget.elements.namedItem(firstInvalid)?.focus()
+      return
+    }
     if (memberFullName.length > 100) {
       setLocalError('First name and last name must total 100 characters or fewer.')
       return
     }
-    if (!consent || !idType || !method) {
-      setLocalError('Select a payment method and ID type, and obtain member consent.')
-      return
-    }
+    setLocalError('')
     setDetails(current => ({
       ...current,
       firstName: normalizeNamePart(current.firstName),
       lastName: normalizeNamePart(current.lastName),
       email: current.email.trim().toLowerCase(),
-      phone: current.phone.trim()
+      phone: current.phone.trim().replace(/\s+/g, ' ')
     }))
     resetIdScan()
   }
@@ -221,14 +227,15 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
         })
       })
       setIdTicket(result.ticket)
+      setIdDetails(result.details || {})
       setIdFront(null)
       setIdBack(null)
       setIdPdf(null)
       setIdPdfName('')
       setFaceFrames({})
       setFaceMotion({})
-      setFaceTurn('right')
-      moveTo('face')
+      setFaceTurn('blinks')
+      moveTo('review')
     } catch (cause) {
       setLocalError(cause.message || 'The ID could not be verified. Retake the image.')
     } finally {
@@ -237,6 +244,12 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
   }
 
   function captureTurn(image, evidence) {
+    if (faceTurn === 'blinks') {
+      if (evidence?.blinks?.length !== 3) return
+      setFaceMotion({ blinks: evidence.blinks })
+      setFaceTurn('right')
+      return
+    }
     // Both samples were taken from the continuous live view, not upload controls.
     if (!evidence?.neutral || !evidence?.turned) {
       setLocalError('Look forward and complete the live head turn before capturing.')
@@ -263,80 +276,124 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
       })
       // The existing registration handler owns password display and database errors.
       moveTo('creating')
-      await onCreate({ ...details, method, recordPayment: true, enrollmentProof: result.enrollmentProof })
+      await onCreate({ ...details, method, recordPayment: !member, enrollmentProof: result.enrollmentProof })
     } catch (cause) {
+      setLocalError(cause.message || 'Face verification could not be completed.')
+      setFaceAttempts(count => count + 1)
+      setFaceFrames({})
+      setFaceMotion({})
+      setFaceTurn('blinks')
+      moveTo('face')
       setLocalError(cause.message || 'Face verification could not be completed.')
     } finally {
       setLocalPending(false)
     }
   }
 
-  const active = step === 'creating' ? 'closeup' : step
-  const stepNumber = PROGRESS.findIndex(item => item.key === active) + 1
+  const active = step === 'creating' ? 'closeup' : step === 'review' ? 'id' : step
+  const stepNumber = PROGRESS.indexOf(active) + 1
   const subtitle = {
-    details: 'Member details',
-    id: 'Scan ID front and back',
-    face: 'Face check · head turns',
-    closeup: 'Face check · normal view',
-    creating: 'Confirming member account'
+    details: member ? 'Confirm the existing member details' : 'Member details and payment',
+    id: 'Verify ID',
+    review: 'Review extracted ID details',
+    face: 'Head turns',
+    closeup: 'Face close-up',
+    creating: member ? 'Update facial verification' : 'Create account'
   }[step]
 
   return (
     <Modal
-      title="Create member account"
-      className="fitpulse-onboarding-dialog fp-verification-dialog"
+      title={member ? 'Re-enroll member face' : 'Create member account'}
+      className="fitpulse-onboarding-dialog fp-verification-dialog fp-member-form"
       busy={busy}
+      showPending={false}
       error={localError || error}
       invalidField={fieldError}
       onClose={onClose}
       dismissOnBackdrop={false}
       dismissOnEscape={false}
     >
-      <p className="fp-verification-subtitle">Step {stepNumber} of 4 · {subtitle}</p>
-      <Progress current={active} />
+      <p className="fp-verification-subtitle" role="status">Step {stepNumber} of {PROGRESS.length} · {subtitle}</p>
+      <ol className="fp-member-progress" aria-label="Member enrollment progress">
+        {['Details', 'ID check', 'Head turns', 'Face photo'].map((label, index) => (
+          <li key={label} aria-current={index === stepNumber - 1 ? 'step' : undefined}
+            className={index < stepNumber - 1 ? 'is-complete' : ''}>
+            <span aria-hidden="true">{index < stepNumber - 1 ? '✓' : index + 1}</span>{label}
+          </li>
+        ))}
+      </ol>
 
       {step === 'details' && (
-        <form className="fp-verification-content" onSubmit={submitDetails}>
-          <h3>Member details</h3>
+        <form className="fp-verification-content" onSubmit={submitDetails} noValidate>
+          <p className="fp-verification-hint">Enter the member’s names as shown on their ID.</p>
+          <fieldset className="fp-member-group">
+            <legend>Member details</legend>
           <div className="fp-verification-form-grid">
             <label className="field"><span className="fp-field-label">First name <span className="fp-required">*</span></span>
-              <input className="clay-in" name="firstName" autoComplete="given-name" value={details.firstName} onChange={e => setDetails(d => ({ ...d, firstName: e.target.value }))} maxLength={80} required placeholder="First name" />
+              <input className="clay-in" name="firstName" autoComplete="given-name" value={details.firstName} onChange={e => { setDetails(d => ({ ...d, firstName: e.target.value })); if (localError) setLocalError('') }} maxLength={80} required data-autofocus aria-invalid={showDetailError('firstName') ? 'true' : undefined} />
+              {showDetailError('firstName') && <small className="form-error" role="alert">{detailErrors.firstName}</small>}
             </label>
-            <label className="field"><span className="fp-field-label">Last Name <span className="fp-required">*</span></span>
-              <input className="clay-in" name="lastName" autoComplete="family-name" value={details.lastName} onChange={e => setDetails(d => ({ ...d, lastName: e.target.value }))} maxLength={80} required placeholder="Last Name" />
+            <label className="field"><span className="fp-field-label">Last name <span className="fp-required">*</span></span>
+              <input className="clay-in" name="lastName" autoComplete="family-name" value={details.lastName} onChange={e => { setDetails(d => ({ ...d, lastName: e.target.value })); if (localError) setLocalError('') }} maxLength={80} required aria-invalid={showDetailError('lastName') ? 'true' : undefined} />
+              {showDetailError('lastName') && <small className="form-error" role="alert">{detailErrors.lastName}</small>}
             </label>
-            <label className="field"><span className="fp-field-label">Contact number <span className="fp-optional">(optional)</span></span>
-              <input className="clay-in" name="phone" type="tel" autoComplete="tel" value={details.phone} onChange={e => setDetails(d => ({ ...d, phone: e.target.value }))} placeholder="09XX XXX XXXX" />
+            <label className="field fp-form-grid-span"><span className="fp-field-label">Email <span className="fp-required">*</span></span>
+              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
+              {showDetailError('email') && <small className="form-error" role="alert">{detailErrors.email}</small>}
             </label>
-            <label className="field"><span className="fp-field-label">Email <span className="fp-required">*</span></span>
-              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} onChange={e => setDetails(d => ({ ...d, email: e.target.value }))} required placeholder="Email" />
-            </label>
+          </div>
+          </fieldset>
+          {!member && <fieldset className="fp-member-group">
+            <legend>Membership and payment</legend>
+          <div className="fp-verification-form-grid">
             <label className="field"><span className="fp-field-label">Plan <span className="fp-required">*</span></span>
-              <select className="clay-in" name="plan" value={details.plan} onChange={e => setDetails(d => ({ ...d, plan: e.target.value }))} required>
+              <select className="clay-in" name="plan" value={details.plan} onChange={e => { setDetails(d => ({ ...d, plan: e.target.value })); if (localError) setLocalError('') }} required aria-invalid={showDetailError('plan') ? 'true' : undefined}>
                 <option value="" disabled>Select a plan</option>
                 {plans.map(plan => <option key={plan.plan_id} value={plan.plan_name}>{planOptionLabel(plan)}</option>)}
               </select>
+              {showDetailError('plan') && <small className="form-error" role="alert">{detailErrors.plan}</small>}
+              {/student/i.test(details.plan) && !/non[-\s]?student/i.test(details.plan) &&
+                <small>Check the member’s school ID.</small>}
+            </label>
+            <label className="field">
+              Payment received by
+              <select className="clay-in" value={method} onChange={e => setMethod(e.target.value)}>
+                <option>Cash</option>
+                <option>GCash</option>
+              </select>
             </label>
           </div>
-          <p className="fp-verification-hint">Enter all given names in First name and the complete Last Name. If OCR misses an additional given name, it still checks the first given name and Last Name.</p>
-          <p className="fp-verification-hint">Student plans require a valid school ID before selection.</p>
-
-          <h3>Payment</h3>
-          <div className="fp-payment-switch" role="group" aria-label="Payment method">
-            {['Cash', 'GCash'].map(value => (
-              <button key={value} type="button" className={method === value ? 'selected' : ''} aria-pressed={method === value} onClick={() => setMethod(value)}>{value}</button>
-            ))}
+          </fieldset>}
+          {/* A failed plan request can be retried without losing the typed member details. */}
+          {planError && <div className="dashboard-feedback is-error" role="alert">
+            {planError}<button type="button" onClick={onRetryPlans}>Reload plans</button>
+          </div>}
+          {!member && <details className="fp-optional-details" open={details.phone ? true : undefined}>
+            <summary>Optional contact number</summary>
+            <label className="field">
+              Contact number
+              <input className="clay-in" name="phone" type="tel" autoComplete="tel" value={details.phone} onChange={e => setDetails(d => ({ ...d, phone: e.target.value }))} />
+            </label>
+          </details>}
+          <div className="fp-verification-footer">
+            <button className="btn ghost" type="button" onClick={onClose}>Cancel</button>
+            <button className="btn" type="submit" disabled={busy || !detailsReady}>Continue to ID check</button>
           </div>
-          <p className="fp-verification-hint">The selected payment method will be recorded during account creation.</p>
+        </form>
+      )}
 
-          <h3>Identity check</h3>
+      {step === 'id' && !idConfigured && (
+        <form className="fp-verification-content" noValidate onSubmit={(event) => {
+          event.preventDefault()
+          if (!idType || !consent || busy) return
+          setIdConfigured(true)
+        }}>
           <label className="field"><span className="fp-field-label">ID type <span className="fp-required">*</span></span>
             <select className="clay-in" value={idType} onChange={e => setIdType(e.target.value)} required>
               <option value="" disabled>Select an ID type</option>
               {ID_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <p className="fp-verification-hint">OCR checks the selected ID label and the member's first and last name. For Student ID, keep a school/student label and the member's name readable; the back is optional.</p>
           <label className="fp-consent-row">
             <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} required />
             <span>The member agrees to an ID and face check, and to storing a facial template for sign-in.</span>
@@ -346,14 +403,13 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
             The ID and webcam images are processed for verification and are not saved by the verification worker. A facial template is stored with the member account for sign-in.
           </details>
           <div className="fp-verification-footer">
-            <p>{memberFullName.length > 100 ? 'First name and last name must total 100 characters or fewer.' : 'Fill all required fields and accept consent to continue.'}</p>
-            <button className="btn ghost" type="button" onClick={onClose}>Cancel</button>
-            <button className="btn" type="submit" disabled={!consent || !idType || !details.firstName.trim() || !details.lastName.trim() || memberFullName.length > 100 || !details.email.trim() || !details.plan}>Continue</button>
+            <button className="btn ghost" type="button" onClick={goBack}>Back</button>
+            <button className="btn" type="submit" disabled={busy || !idType || !consent}>Continue to capture</button>
           </div>
         </form>
       )}
 
-      {step === 'id' && (
+      {step === 'id' && idConfigured && (
         <div className="fp-verification-content">
           <h3>Verify the member's ID</h3>
           <div className="fp-payment-switch fp-id-mode-switch" role="group" aria-label="ID verification source">
@@ -361,12 +417,13 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
             <button type="button" className={idInputMode === 'upload' ? 'selected' : ''} aria-pressed={idInputMode === 'upload'} disabled={busy} onClick={() => changeIdMode('upload')}>Upload ID</button>
           </div>
           {idInputMode === 'upload' && (
-            <div className="fp-id-pdf-option">
-              <label className="field"><span className="fp-field-label">Upload one PDF (front and back pages can be in the same file)</span>
+            <details className="fp-id-pdf-option" open={idPdf ? true : undefined}>
+              <summary>Use a PDF instead</summary>
+              <label className="field"><span className="fp-field-label">ID document (PDF)</span>
                 <input className="clay-in fp-id-file" type="file" accept=".pdf,application/pdf" disabled={busy} onChange={event => uploadIdFile(event, 'pdf')} />
               </label>
-              <p className="fp-verification-hint">One PDF is sufficient. For images, upload the front and back separately. Maximum 4 MB per file.</p>
-            </div>
+              <p className="fp-verification-hint">Maximum 4 MB. Include both sides if required.</p>
+            </details>
           )}
           <div className="fp-id-side-by-side" aria-label="Front and back ID capture status">
             <div className={`fp-id-side-card ${idInputMode === 'camera' && idSide === 'front' ? 'is-active' : ''}`}>
@@ -379,17 +436,17 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
               )}
               {idInputMode === 'camera' && idFront && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => { setIdFront(null); setIdBack(null); setIdSide('front') }}>Retake front</button>}
             </div>
-            <div className={`fp-id-side-card ${idInputMode === 'camera' && idSide === 'back' ? 'is-active' : ''}`}>
-              <div className="fp-id-card-heading"><strong>{idType === 'passport' ? 'Photo/details page' : idType === 'student_id' ? 'Back of ID (optional)' : 'Back of ID'}</strong><span>{idPdf ? 'Included in PDF' : idType === 'passport' ? 'Not required' : idType === 'student_id' && !idBack ? 'Optional' : idBack ? '✓ Captured' : idSide === 'back' && idInputMode === 'camera' ? '● Live' : 'Not captured'}</span></div>
-              {idPdf ? <div className="fp-id-card-empty">PDF is checked as a single document</div> : idBack ? <img src={idBack} alt="Back of ID" /> : !requiresBackSide ? <div className="fp-id-card-empty">{idType === 'student_id' ? 'Front is enough when the card has no useful reverse side' : 'No back scan required'}</div> : <div className="fp-id-card-empty">Back · reverse side</div>}
+            {requiresBackSide && !idPdf && <div className={`fp-id-side-card ${idInputMode === 'camera' && idSide === 'back' ? 'is-active' : ''}`}>
+              <div className="fp-id-card-heading"><strong>{idType === 'passport' ? 'Photo/details page' : 'Back of ID'}</strong><span>{idPdf ? 'Included in PDF' : idType === 'passport' ? 'Not required' : idBack ? '✓ Captured' : idSide === 'back' && idInputMode === 'camera' ? '● Live' : 'Not captured'}</span></div>
+              {idPdf ? <div className="fp-id-card-empty">PDF is checked as a single document</div> : idType === 'passport' ? <div className="fp-id-card-empty">No back scan required</div> : idBack ? <img src={idBack} alt="Back of ID" /> : <div className="fp-id-card-empty">Back · reverse side</div>}
               {idInputMode === 'upload' && idType !== 'passport' && !idPdf && (
                 <label className="fp-id-upload-label">{idBack ? 'Replace back image' : 'Upload back image'}
                   <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => uploadIdFile(event, 'back')} />
                 </label>
               )}
               {idInputMode === 'camera' && idBack && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => { setIdBack(null); setIdSide('back') }}>Retake back</button>}
-              {idInputMode === 'camera' && idType !== 'passport' && idFront && !idBack && idSide !== 'back' && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => setIdSide('back')}>{idType === 'student_id' ? 'Scan optional back' : 'Scan back of ID'}</button>}
-            </div>
+              {idInputMode === 'camera' && idType !== 'passport' && idFront && !idBack && idSide !== 'back' && <button type="button" className="fp-id-inline-action" disabled={busy} onClick={() => setIdSide('back')}>Scan back of ID</button>}
+            </div>}
           </div>
           {idInputMode === 'camera' && (idSide === 'front' || idSide === 'back') && (
             <IdentityCamera
@@ -404,40 +461,59 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
               onCapture={idSide === 'front' ? captureFront : captureBack}
             />
           )}
-          {idInputMode === 'camera' && idSide === 'done' && <p className="fp-verification-hint" role="status">{idFront ? 'Front captured. ' : ''}{requiresBackSide && !idBack ? 'Choose Scan back of ID when ready; the camera will not open automatically.' : idType === 'student_id' && !idBack ? 'The back is optional. Select Verify ID and continue, or scan the back if it contains useful details.' : 'The required ID photo(s) are ready. Select Verify ID and continue.'}</p>}
-          {idInputMode === 'upload' && <p className="fp-verification-hint" role="status">Uploaded IDs undergo the same name, ID-type, and portrait verification. Uploading an ID does not bypass the live face check, and the step will not continue until you select Verify ID and continue.</p>}
+          {idInputMode === 'camera' && idFront && requiresBackSide && !idBack && idSide === 'done' && (
+            <p className="fp-verification-hint" role="status">Front captured. Select “Scan back of ID” when ready.</p>
+          )}
           <div className="fp-verification-footer">
-            <p>{idInputMode === 'camera' ? 'Auto-capture begins only after an ID is detected and the quality and hold-still checks pass. Starting the back scan remains manual.' : uploadReady ? 'Required upload(s) are present. Select Verify ID and continue to validate the document before moving to the next step.' : requiresBackSide ? 'Upload the front and back images, or upload one PDF, before continuing.' : 'Upload the ID image, or upload one PDF, before continuing.'}</p>
+            {idInputMode === 'upload' && !uploadReady && <p>{requiresBackSide ? 'Upload both sides or one PDF.' : 'Upload the passport photo page or one PDF.'}</p>}
             <button className="btn ghost" type="button" disabled={busy} onClick={goBack}>Back</button>
-            <button className="btn" type="button" disabled={busy} onClick={() => { if (validateIdInputs()) verifyId(idFront, idBack, idPdf) }}>
+            <button className="btn" type="button" disabled={busy || !uploadReady} onClick={() => { if (!busy && validateIdInputs()) verifyId(idFront, idBack, idPdf) }}>
               {busy ? 'Checking ID…' : 'Verify ID and continue'}
             </button>
           </div>
         </div>
       )}
 
-      {step === 'face' && (
+      {step === 'review' && (
         <div className="fp-verification-content">
-          <h3>Face check · {faceTurn === 'right' ? 'turn right' : 'turn left'}</h3>
+          <h3>Review extracted ID details</h3>
+          <p>Check these against the physical ID. Retake the scan if anything is missing or incorrect.</p>
+          <dl>
+            <dt>Name</dt><dd>{idDetails?.name || 'Unreadable — retake the scan'}</dd>
+            <dt>ID number</dt><dd>{idDetails?.idNumber || 'Unreadable — retake the scan'}</dd>
+            <dt>Birthdate</dt><dd>{idDetails?.birthdate || 'Unreadable — retake the scan'}</dd>
+          </dl>
+          <div className="fp-verification-footer">
+            <button className="btn ghost" type="button" onClick={resetIdScan}>Retake ID</button>
+            <button className="btn" type="button" disabled={!idDetails?.name || !idDetails?.idNumber || !idDetails?.birthdate}
+              onClick={() => { setIdDetails(null); moveTo('face') }}>Confirm details and continue</button>
+          </div>
+        </div>
+      )}
+
+      {faceAttempts >= 5 && <div role="alert"><p>OOPS, refresh the page. Five face verification attempts failed.</p>
+        <button className="btn" type="button" onClick={() => window.location.reload()}>Refresh page</button></div>}
+
+      {step === 'face' && faceAttempts < 5 && (
+        <div className="fp-verification-content">
+          <h3>Face check · {faceTurn === 'blinks' ? 'blink three times' : faceTurn === 'right' ? 'turn right' : 'turn left'}</h3>
           <IdentityCamera
             key={faceTurn}
             autoCapture
             overlay="face"
             guide={{ type: 'face', stage: faceTurn, token, ticket: idTicket, oppositeYaw: faceTurn === 'left' ? faceMotion.right?.yaw : undefined }}
             disabled={busy}
-            instruction={faceTurn === 'right' ? 'Look forward, then TURN RIGHT and hold still for automatic capture.' : 'Look forward, then TURN LEFT and hold still for automatic capture.'}
-            captureLabel={faceTurn === 'right' ? 'Capture right turn' : 'Capture left turn'}
+            instruction={faceTurn === 'blinks' ? 'Align your face to the oval and blink slowly three times, pausing with your eyes closed.' : faceTurn === 'right' ? 'Look forward, then TURN RIGHT and hold still for automatic capture.' : 'Look forward, then TURN LEFT and hold still for automatic capture.'}
+            captureLabel={faceTurn === 'blinks' ? 'Complete blink check' : faceTurn === 'right' ? 'Capture right turn' : 'Capture left turn'}
             onCapture={captureTurn}
           />
           <div className="fp-verification-checks">
             <div className={faceFrames.right ? 'done' : 'current'}>{faceFrames.right ? '✓' : '○'} Turn right</div>
             <div className={faceFrames.left ? 'done' : faceTurn === 'left' ? 'current' : ''}>{faceFrames.left ? '✓' : '○'} Turn left</div>
-            <div>○ Normal-view close-up next</div>
           </div>
           <div className="fp-verification-footer">
-            <p>One person only. Use natural lighting and keep your face visible.</p>
             <button className="btn ghost" type="button" disabled={busy} onClick={goBack}>Back</button>
-            {faceTurn === 'left' && <button className="btn ghost" type="button" disabled={busy} onClick={() => { setFaceFrames({}); setFaceMotion({}); setFaceTurn('right') }}>Restart turns</button>}
+            {faceTurn === 'left' && <button className="btn ghost" type="button" disabled={busy} onClick={() => { setFaceFrames({}); setFaceMotion({}); setFaceTurn('blinks') }}>Restart scan</button>}
           </div>
         </div>
       )}
@@ -455,13 +531,7 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
             captureLabel={busy ? 'Verifying…' : 'Capture close-up and verify'}
             onCapture={captureCloseup}
           />
-          <div className="fp-verification-checks">
-            <div className="done">✓ Right turn captured</div>
-            <div className="done">✓ Left turn captured</div>
-            <div className="current">○ Match live face with ID portrait</div>
-          </div>
           <div className="fp-verification-footer">
-            <p>The temporary password will be displayed once the member account is created.</p>
             <button type="button" className="btn ghost" disabled={busy} onClick={goBack}>Back</button>
           </div>
         </div>
@@ -469,8 +539,10 @@ export default function CreateMemberSheet({ plans, planOptionLabel, pending, err
 
       {step === 'creating' && (
         <div className="fp-verification-content">
-          <h3>Confirming account</h3>
-          <p role="status">{busy ? 'Saving member details, payment, and face enrollment…' : 'Account creation was not confirmed. Check the Auth account and member profile before retrying.'}</p>
+          <h3>{member ? 'Confirming face enrollment' : 'Confirming account'}</h3>
+          <p role="status">{member
+            ? busy ? 'Saving the new facial enrollment…' : 'The update was not confirmed. Check the member’s sign-in before starting another verification.'
+            : busy ? 'Saving member details, payment, and face enrollment…' : 'Account creation was not confirmed. Check the Auth account and member profile before retrying.'}</p>
           {!busy && <button className="btn ghost" type="button" onClick={goBack}>Restart identity verification</button>}
         </div>
       )}

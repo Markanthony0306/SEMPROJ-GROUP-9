@@ -6,6 +6,8 @@
   --admin-shadow: rgba(64, 92, 135, 0.18);
   --admin-highlight: rgba(255, 255, 255, 0.5);
   --admin-inset: rgba(64, 92, 135, 0.1);
+  --enrollment-text: var(--text);
+  --enrollment-muted: var(--muted);
   grid-template-columns: 232px minmax(0, 1fr);
   align-items: start;
   gap: var(--dashboard-gap);
@@ -14,8 +16,22 @@
 .admin-app .g2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Reminder rows must size to their content, not stretch to fill the page.
+   This applies on both the desktop page body and the mobile content area. */
+.app .notification-columns {
+  align-items: start;
+}
+.app .notification-columns > .card {
+  align-self: start;
+}
+.app .notification-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
 .notification-list li {
   align-items: flex-start;
+  align-self: start;
   gap: 18px;
 }
 .notification-list .record-delete-button {
@@ -29,8 +45,15 @@
 }
 [data-theme='dark'] .admin-app {
   --admin-shadow: rgba(0, 0, 0, 0.3);
-  --admin-highlight: rgba(130, 180, 220, 0.08);
+  --admin-highlight: rgba(255, 255, 255, 0.05);
   --admin-inset: rgba(0, 0, 0, 0.2);
+}
+[data-theme='dark'] .admin-app .clay {
+  box-shadow:
+    5px 5px 12px var(--admin-shadow),
+    -2px -2px 6px var(--admin-highlight),
+    inset 1px 1px 3px var(--admin-highlight),
+    inset -2px -2px 4px var(--admin-inset);
 }
 .admin-app .clay {
   border: 1px solid var(--id);
@@ -50,29 +73,8 @@
   top: var(--dashboard-padding);
   height: calc(100svh - var(--dashboard-padding) - var(--dashboard-padding));
 }
-.app.admin-app header {
-  min-height: 84px;
-  top: var(--dashboard-padding);
-}
 .admin-app .dashboard-stage {
   min-height: 0;
-}
-.admin-app header h1 {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.admin-app header .ib {
-  flex-shrink: 0;
-}
-.admin-app .chip,
-.admin-app .chip div {
-  min-width: 0;
-}
-.admin-app .chip b {
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .admin-app #view {
   min-width: 0;
@@ -94,56 +96,9 @@
   font-size: 18px;
   margin-bottom: 16px;
 }
-.admin-app .data-table .table-actions-heading {
-  width: 1%;
-  min-width: 0;
-  padding-inline: 12px;
-  text-align: center;
-  white-space: nowrap;
-}
-.admin-app .data-table td.acts {
-  width: 1%;
-  min-width: 0;
-  max-width: none;
-  padding: 12px;
-  white-space: nowrap;
-}
-.admin-app .data-table .table-cell-actions {
-  width: max-content;
-  margin-inline: auto;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: nowrap;
-}
-.admin-app .data-table .table-cell-actions > button {
-  flex-shrink: 0;
-}
-.admin-app .member-record-actions .report-icon-button {
-  width: 44px;
-  height: 44px;
-}
 .admin-app .member-mail-button {
   grid-column: 2;
   grid-row: 2;
-}
-.admin-app .maintenance-log .data-table table {
-  table-layout: fixed;
-}
-.admin-app .maintenance-log .data-table th:first-child {
-  width: 24%;
-}
-.admin-app .maintenance-log .data-table th:nth-child(3) {
-  width: 148px;
-}
-.admin-app .maintenance-log .table-actions-heading {
-  width: 88px;
-  min-width: 0;
-  text-align: center;
-}
-.admin-app .maintenance-log .data-table td {
-  min-width: 0;
-  max-width: none;
-  padding: 12px 16px;
 }
 .admin-app .admin-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -251,6 +206,65 @@
 }
 .admin-app .record-section-heading h2 {
   margin: 0;
+}
+.app.admin-app .admin-page-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--dashboard-gap);
+}
+.app.admin-app .admin-page-body .card:has(> .data-table),
+.app.admin-app .admin-page-body .data-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: auto;
+  overflow: visible;
+}
+.admin-page-body .card:has(> .data-table) > :not(.data-table),
+.admin-page-body :is(.table-toolbar, .record-pagination) {
+  flex: 0 0 auto;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) {
+  height: 100dvh;
+  min-height: 0;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) main {
+  height: 100%;
+  min-height: 0;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) :is(main, .dashboard-stage, #view, .admin-page-body) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+@media (min-width: 1025px) {
+  .app.admin-app.dashboard-page-fill:has(.data-table) main {
+    min-height: 0;
+  }
+}
+.app.admin-app .admin-page-body > .g2 {
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.app.admin-app .admin-page-body .card {
+  min-height: 0;
+  overflow: auto;
+}
+.app.admin-app .admin-page-body .notification-columns > .card {
+  display: flex;
+  flex-direction: column;
+}
+.admin-page-body .notification-columns .record-section-heading {
+  flex: 0 0 auto;
+}
+.admin-page-body .notification-list {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: auto;
 }
 .record-section-heading > div:first-child {
   min-width: 0;
@@ -374,7 +388,7 @@
   align-items: center;
   gap: 12px;
   border: 1px solid var(--id);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px 18px;
   color: var(--text);
   background: var(--card);
@@ -442,7 +456,7 @@
   align-items: center;
   gap: 20px;
   padding: 22px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: var(--card2);
 }
 .member-profile-summary > div {
@@ -531,13 +545,6 @@
   .app.admin-app {
     --dashboard-padding: 12px;
   }
-  .app.admin-app header {
-    gap: 8px;
-    padding: 12px;
-  }
-  .admin-app .chip div {
-    display: none;
-  }
   .admin-app .admin-stats {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -561,5 +568,35 @@
   aspect-ratio: 4 / 3;
   object-fit: contain;
   background: var(--card2);
-  border-radius: 16px;
+  border-radius: var(--radius);
+}
+
+/* Keep action columns aligned with their controls in the refreshed tables. */
+.admin-app .data-table .table-actions-heading {
+  width: 1%;
+  min-width: 0;
+  padding-inline: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.admin-app .data-table td.acts {
+  width: 1%;
+  min-width: 0;
+  max-width: none;
+  padding: 12px;
+  white-space: nowrap;
+}
+.admin-app .data-table .table-cell-actions {
+  width: max-content;
+  margin-inline: auto;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+.admin-app .data-table .table-cell-actions > button {
+  flex-shrink: 0;
+}
+.admin-app .member-record-actions .report-icon-button {
+  width: 44px;
+  height: 44px;
 }

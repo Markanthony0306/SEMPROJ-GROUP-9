@@ -1,6 +1,4 @@
-import AdminDashboardSection from '../components/admin/AdminDashboardSection'
 import AdminDashboard from '../components/admin/dashboard/AdminDashboard'
-import AdminAnalytics from '../components/admin/analytics/AdminAnalytics'
 import AdminMembersSection from '../components/admin/AdminMembersSection'
 import AdminEquipmentSection from '../components/admin/AdminEquipmentSection'
 import AdminAttendanceSection from '../components/admin/AdminAttendanceSection'
@@ -10,15 +8,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardShell from '../components/DashboardShell'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
-import FitnessSculpture from '../components/FitnessSculpture'
 import AdminReports from '../components/AdminReports'
 import AdminNotifications from '../components/AdminNotifications'
+import HelpCenter from '../components/HelpCenter'
 import { membershipState, reminderMembers } from '../utils/membership'
 import AdminStaffDialogs from '../components/admin/AdminStaffDialogs'
-import { gorillaEvents, useGorilla } from '../components/gorilla/GorillaAssistant'
-import { MobileActivities, MobileMembers, MobileOverview } from '../components/mobile/MobileScreens'
+import { pulsyEvents, usePulsy } from '../components/pulsy/PulsyAssistant'
+import { MobileActivities, MobileMembers } from '../components/mobile/MobileScreens'
 import { activityRows, useReminderActivity } from '../components/mobile/activity'
 import useIsMobile from '../components/mobile/useIsMobile'
+import { displayDate as date, displayDateTime as dateTime } from '../utils/displayDate'
 import './AdminStaffPage.css'
 
 const money = (value) =>
@@ -27,32 +26,16 @@ const planOptionLabel = (plan) => {
   const studentRate = /student/i.test(plan.plan_name) && !/non[-\s]?student/i.test(plan.plan_name)
   return `${plan.plan_name} - ${money(plan.price)}${studentRate ? ' (student discount)' : ''}`
 }
-const date = (value) =>
-  value
-    ? new Date(value).toLocaleDateString('en-PH', {
-      timeZone: 'Asia/Manila',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    })
-    : '—'
-const dateTime = (value) =>
-  value
-    ? new Date(value).toLocaleString('en-PH', {
-      timeZone: 'Asia/Manila',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit'
-    })
-    : '—'
 export default function AdminStaffPage({ user, onSignOut, startMemberCreation = false }) {
   const { token } = useAuth()
-  const { notify, latestEvent } = useGorilla() || {}
+  const { notify, latestEvent } = usePulsy() || {}
   const mobile = useIsMobile()
   const [currentUser, setCurrentUser] = useState(user)
   const [section, setSection] = useState('Dashboard')
+  const dashboardOpen = section === 'Dashboard'
+  const [revision, setRevision] = useState(0)
+  const [planAttempt, setPlanAttempt] = useState(0)
+  const [planError, setPlanError] = useState('')
   const [data, setData] = useState({
     members: [],
     membershipPlans: [],
@@ -60,7 +43,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
     payments: [],
     equipment: [],
     maintenance: [],
-    notificationState: { notifications: [], canDismiss: false },
+    notificationState: { notifications: [], canDismiss: false, ready: false },
     settings: { gym: 'FitPulse Gym', remind: 7 }
   })
   const [error, setError] = useState('')
@@ -105,17 +88,19 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
         ])
         if (signal?.aborted || version !== loadVersion.current) return
         setCurrentUser(profile.user)
-        setData({
+        setData(previous => ({
           ...members,
           ...membershipPlans,
           ...attendance,
           ...payments,
           ...equipment,
           ...settings,
-          notificationState: notifications
-        })
-        setRecordsReady(true)
+          notificationState: notifications.issue
+            ? { ...previous.notificationState, issue: notifications.issue }
+            : { ...notifications, ready: true }
+        }))
         setError('')
+        setRecordsReady(true)
         return true
       } catch (cause) {
         if (!signal?.aborted && version === loadVersion.current) setError(cause.message)
@@ -127,12 +112,24 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
     [token]
   )
   useEffect(() => {
+    // The dashboard loads just its aggregates. Fetch operational lists when their screens open.
+    if (dashboardOpen) return
     const controller = new AbortController()
+    setLoading(true)
     load(controller.signal)
     return () => controller.abort()
-  }, [load])
+  }, [load, dashboardOpen])
   useEffect(() => {
-    if (!latestEvent || actionLock.current) return
+    if (!dashboardOpen || modal?.kind !== 'create') return
+    const controller = new AbortController()
+    setPlanError('')
+    apiRequest('/admin/membership-plans', { token, signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setData(previous => ({ ...previous, ...result })) })
+      .catch(cause => { if (!controller.signal.aborted) setPlanError(cause.message) })
+    return () => controller.abort()
+  }, [token, dashboardOpen, modal?.kind, planAttempt])
+  useEffect(() => {
+    if (dashboardOpen || !latestEvent || actionLock.current) return
     const controller = new AbortController()
     // Coalesce operations that emit two events, such as paid registration.
     const timer = window.setTimeout(() => {
@@ -142,7 +139,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [latestEvent, load])
+  }, [latestEvent, load, dashboardOpen])
   useEffect(() => {
     if (section !== 'Attendance') return
     const controller = new AbortController()
@@ -161,7 +158,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
           token,
           signal: controller.signal
         })
-        if (!controller.signal.aborted) setData((previous) => ({ ...previous, notificationState }))
+        if (!controller.signal.aborted) setData((previous) => ({ ...previous, notificationState: { ...notificationState, ready: true } }))
       } catch (cause) {
         if (!controller.signal.aborted) setError(cause.message)
       }
@@ -199,7 +196,8 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
 
       if (onSuccess) onSuccess(result)
       else setModal(null)
-      await load()
+      if (dashboardOpen) setRevision(value => value + 1)
+      else await load()
       return true
     } catch (cause) {
       setError(cause.message)
@@ -214,21 +212,17 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
     () => data.members.filter((member) => ['user', 'member'].includes(member.role)),
     [data.members]
   )
-  const active = members.filter((member) => membershipState(member).status === 'active').length
-  const expiredMembers = members.filter((member) => membershipState(member).status === 'expired')
   const reminderList = reminderMembers(members, data.settings.remind)
   const expiring = reminderList.filter((member) => membershipState(member).status === 'active')
   const renewals = data.payments.filter((payment) => payment.type === 'Renewal')
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
-  const revenue = data.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
-  const reminderActivity = useReminderActivity(token, mobile, latestEvent)
+  const reminderActivity = useReminderActivity(token, mobile && !dashboardOpen, latestEvent)
   const activity = mobile ? activityRows({
     ...data, members, reminders: reminderActivity.reminders, money, staff: true
   }) : []
-  const onManilaDay = (row) => new Date(row.date).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) === today
   const showMember = (member) => setModal({ kind: 'view', member })
   const selectSection = useCallback((nextSection) => {
     if (nextSection === 'Members') setOnlyExpiring(false)
+    setError('')
     setSection(nextSection)
   }, [])
   const showMemberAlert = useCallback(async (memberId) => {
@@ -317,7 +311,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
         setModal({ kind: 'credentials', member: result.member, temporaryPassword: result.temporaryPassword })
         // The matching SSE ID keeps the creator's confirmation and live event to one alert.
         if (result.notificationId)
-          notify?.(gorillaEvents.memberCreated(result.member.name, result.member.id), result.notificationId)
+          notify?.(pulsyEvents.memberCreated(result.member.name, result.member.id), result.notificationId)
       }
     )
   }
@@ -364,35 +358,15 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       'Profile saved.'
     )
   }
+  const openMemberForm = () => {
+    setError('')
+    setFieldError(null)
+    setModal({ kind: 'create' })
+  }
   const content = {
-    Dashboard: currentUser?.role === 'admin' ? (
-      <AdminDashboard
-        key={currentUser.id}
-        token={token}
-        userId={currentUser.id}
-        revision={data}
-        eventId={latestEvent?.id}
-        onCreateMember={() => setModal({ kind: 'create' })}
-        onReports={() => setSection('Reports')}
-      />
-    ) : (
-      <AdminDashboardSection
-        currentUser={currentUser}
-        setModal={setModal}
-        setSection={setSection}
-        members={members}
-        active={active}
-        data={data}
-        today={today}
-        money={money}
-        revenue={revenue}
-        loading={loading}
-        expiredMembers={expiredMembers}
-        renewals={renewals}
-        reminderList={reminderList}
-        date={date}
-      />
-    ),
+    Dashboard: <AdminDashboard key={user.id} token={token} userId={user.id} revision={revision} eventId={latestEvent?.id}
+      userName={currentUser?.name}
+      onCreateMember={openMemberForm} onReports={() => selectSection('Reports')} />,
     Members: (
       <AdminMembersSection
         query={query}
@@ -457,6 +431,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
         onMemberAction={(kind, member) => setModal({ kind, member })}
       />
     ),
+    'Help Center': <HelpCenter role={currentUser?.role || 'admin'} onNavigate={selectSection} />,
     Settings: (
       <AdminSettingsSection
         currentUser={currentUser}
@@ -466,21 +441,11 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
         loading={loading}
         settings={settings}
         data={data}
+        onNavigate={selectSection}
       />
     )
   }[section]
   const mobileViews = mobile ? {
-    Dashboard: (
-      <MobileOverview stats={[
-        ['Active members', active, 'users'],
-        ['Expiring soon', expiring.length, 'bell'],
-        ['Check-ins today', data.attendance.filter(onManilaDay).length, 'qr'],
-        ['Revenue today', money(data.payments.filter(onManilaDay).reduce((sum, item) => sum + Number(item.amount || 0), 0)), 'wallet']
-      ]} summary={currentUser?.role === 'admin' ? <AdminAnalytics refreshKey={data} /> : null}
-        expiring={expiring} date={date} onMember={showMember} loading={loading} rows={activity}
-        onExpiring={() => { setOnlyExpiring(true); setQuery(''); setSection('Members') }}
-        onActivities={() => setSection('Activities')} />
-    ),
     Members: <MobileMembers members={members} expiring={expiring} date={date} query={query}
       setQuery={setQuery} onMember={showMember} filter={onlyExpiring} setFilter={setOnlyExpiring} loading={loading} />,
     Activities: <MobileActivities rows={activity} loading={loading} select={selectSection} reminderError={reminderActivity.error} />
@@ -493,6 +458,8 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       pending={pending}
       error={error}
       fieldError={fieldError}
+      planError={dashboardOpen ? planError : ''}
+      onRetryPlans={() => setPlanAttempt(value => value + 1)}
       deletion={deletion}
       setDeletion={setDeletion}
       load={load}
@@ -519,31 +486,26 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       activeSection={section}
       onSectionChange={selectSection}
       onMemberAlert={showMemberAlert}
-      onCreateMember={() => {
-        setError('')
-        setFieldError(null)
-        setModal({ kind: 'create' })
-      }}
+      onCreateMember={openMemberForm}
       content={content}
       mobileViews={mobileViews}
       dialogs={dialogs}
       notificationCount={loading ? 0 : data.notificationState.notifications.length}
-      loading={loading}
+      loading={loading && !dashboardOpen}
       dataReady={recordsReady}
     >
-      {loading && (
-        <p className="dashboard-feedback" role="status">
-          Loading gym records...
-        </p>
-      )}
-      {error && (
+      {error && !(dashboardOpen && modal?.kind === 'create') && (
         <p className="dashboard-feedback is-error" role="alert">
           {error}
           <button
             type="button"
             onClick={() => {
-              setLoading(true)
-              load()
+              setError('')
+              if (dashboardOpen) setRevision(value => value + 1)
+              else {
+                setLoading(true)
+                load()
+              }
             }}
           >
             Retry

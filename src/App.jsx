@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useAuth } from './auth/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
-import HeartRateLoader from './components/HeartRateLoader'
+// Lazy routes and verification dialogs open without an intermediate animation.
 import { apiRequest } from './utils/api'
 import Login from './pages/Login'
 
@@ -13,8 +13,8 @@ const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'))
 const AdminStaffPage = lazy(() => import('./pages/AdminStaffPage'))
 const UserPage = lazy(() => import('./pages/UserPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
-const GorillaProvider = lazy(() =>
-  import('./components/gorilla/GorillaAssistant').then(({ GorillaProvider }) => ({ default: GorillaProvider }))
+const PulsyProvider = lazy(() =>
+  import('./components/pulsy/PulsyAssistant').then(({ PulsyProvider }) => ({ default: PulsyProvider }))
 )
 
 const BASE_URL = import.meta.env.BASE_URL || '/'
@@ -30,10 +30,8 @@ function readRoute() {
   const query = new URLSearchParams(window.location.search)
   if (query.has('route')) return routePaths.get(query.get('route')) || 'not-found'
 
-  // Supabase can fall back to its Site URL when a redirectTo URL is not on
-  // the Auth allowlist. Recovery callbacks still carry their result in the
-  // fragment, so open the reset screen even when `?route=reset-password` is
-  // missing.
+  // Preserve TEAM's recovery-link handling for Supabase callbacks that land
+  // on the configured Site URL without the explicit reset-password route.
   const authResult = new URLSearchParams(window.location.hash.replace(/^#/, ''))
   const authErrorCode = authResult.get('error_code') || ''
   if (authResult.get('type') === 'recovery' || authErrorCode.startsWith('otp_')) {
@@ -113,14 +111,16 @@ export default function App() {
     }
   }, [token, clearSession])
 
-  const navigate = useCallback((nextRoute) => {
+  const navigate = useCallback((nextRoute, { replace = false } = {}) => {
     const safeRoute = routePaths.has(nextRoute) ? nextRoute : 'not-found'
     window.scrollTo(0, 0)
     const target = safeRoute === 'login'
       ? HOME_URL
       : `${HOME_URL}?route=${encodeURIComponent(safeRoute)}`
     const current = `${window.location.pathname}${window.location.search}`
-    if (current !== target) window.history.pushState({ fitpulseRoute: safeRoute }, '', target)
+    if (current !== target) {
+      window.history[replace ? 'replaceState' : 'pushState']({ fitpulseRoute: safeRoute }, '', target)
+    }
     sessionStorage.setItem('fitpulse-route', safeRoute)
     setRoute(safeRoute)
   }, [])
@@ -132,13 +132,13 @@ export default function App() {
   }, [login, navigate])
 
   const handleLogout = useCallback(async () => {
-    if (await signOut()) navigate('login')
+    if (await signOut()) navigate('login', { replace: true })
   }, [signOut, navigate])
 
   if (token && user?.mustChangePassword && ['user', 'admin', 'register'].includes(route)) {
     return (
       <RouteErrorBoundary key={route}>
-        <Suspense fallback={<HeartRateLoader message="Loading password settings" />}>
+        <Suspense fallback={null}>
           <ChangePasswordPage onSignOut={handleLogout} />
         </Suspense>
       </RouteErrorBoundary>
@@ -175,9 +175,9 @@ export default function App() {
 
   return (
     <RouteErrorBoundary key={route}>
-      <Suspense fallback={<HeartRateLoader message="Loading page" />}>
+      <Suspense fallback={null}>
         {dashboard
-          ? <GorillaProvider key={user?.id} side="right" eventsUrl="/api/events">{page}</GorillaProvider>
+          ? <PulsyProvider key={user?.id} side="right" eventsUrl="/api/events">{page}</PulsyProvider>
           : page}
       </Suspense>
     </RouteErrorBoundary>
