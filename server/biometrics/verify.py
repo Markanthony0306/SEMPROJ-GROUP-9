@@ -133,47 +133,58 @@ def normalize_phrase(text):
 
 
 def ocr_contains_name_token(expected, recognized):
-    """Match an entered name token despite a single OCR character error."""
-    words = recognized.split()
-    if expected in words or expected in "".join(words):
-        return True
-    if len(expected) < 5:
+    """Match one entered name token, allowing OCR to split or misread one character."""
+    expected = normalize_phrase(expected).replace(" ", "")
+    words = normalize_phrase(recognized).split()
+    if not expected or not words:
         return False
-    for word in words:
-        if abs(len(expected) - len(word)) > 1:
+
+    # OCR sometimes inserts spaces inside a printed name. Join only nearby words,
+    # rather than the whole card, so unrelated text cannot satisfy a short name.
+    candidates = set()
+    for start in range(len(words)):
+        combined = ""
+        for word in words[start:start + 4]:
+            combined += word
+            if len(combined) > len(expected) + 1:
+                break
+            candidates.add(combined)
+
+    if expected in candidates:
+        return True
+    # Keep short names exact: a one-letter difference is too ambiguous there.
+    if len(expected) < 4:
+        return False
+    for candidate in candidates:
+        if abs(len(expected) - len(candidate)) > 1:
             continue
         left = right = errors = 0
-        while left < len(expected) and right < len(word):
-            if expected[left] == word[right]:
+        while left < len(expected) and right < len(candidate):
+            if expected[left] == candidate[right]:
                 left += 1
                 right += 1
                 continue
             errors += 1
             if errors > 1:
                 break
-            if len(expected) > len(word):
+            if len(expected) > len(candidate):
                 left += 1
-            elif len(word) > len(expected):
+            elif len(candidate) > len(expected):
                 right += 1
             else:
                 left += 1
                 right += 1
-        if errors <= 1 and (len(expected) - left) + (len(word) - right) <= 1:
+        if errors <= 1 and (len(expected) - left) + (len(candidate) - right) <= 1:
             return True
     return False
 
 
 def ocr_matches_member_name(first_name, last_name, recognized):
-    """Require the leading given name and every last-name token.
-
-    OCR often drops a middle/additional given name even when the ID is readable.
-    The first-name field may contain several given names, so only its leading
-    token is required; compound last names remain fully checked.
-    """
+    """Require every entered given-name and surname token in the ID OCR text."""
     first_name_tokens = [x for x in normalize(first_name).split() if len(x) > 1]
     last_name_tokens = [x for x in normalize(last_name).split() if len(x) > 1]
     return bool(first_name_tokens and last_name_tokens) and \
-        ocr_contains_name_token(first_name_tokens[0], recognized) and \
+        all(ocr_contains_name_token(token, recognized) for token in first_name_tokens) and \
         all(ocr_contains_name_token(token, recognized) for token in last_name_tokens)
 
 
@@ -591,7 +602,10 @@ def verify_id(req, detector, recognizer):
     if not ocr_matches_member_name(first_name, last_name, normalized) and kind == "philid":
         normalized = " ".join((normalized, read_philid_name_text(gray, first_name, last_name, ocr_deadline)))
     if not ocr_matches_member_name(first_name, last_name, normalized):
-        return fail("ID_DETAILS_MISMATCH", "Make sure ID details matches with the entered details")
+        return fail(
+            "ID_DETAILS_MISMATCH",
+            "The name read from the ID does not match every entered name part. Check the spelling or retake a clearer photo."
+        )
     report_stage("id_face_match")
     embedding, _ = descriptor(img, detector, recognizer, "id")
     return {"ok": True, "embedding": embedding, "idType": kind}
