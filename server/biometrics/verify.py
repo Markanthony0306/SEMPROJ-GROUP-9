@@ -248,40 +248,26 @@ def crop_philid_card(gray):
 
 
 def read_philid_name_text(gray, first_name, last_name, deadline):
-    """Read both PhilID name rows together, with one bounded OCR retry."""
+    """Read the printed PhilID surname and given-name rows separately."""
     card = crop_philid_card(gray)
     height, width = card.shape
     name_rows = (
-        ("last", 0.285, 0.33, 0.43, 0.38),
-        ("given", 0.28, 0.45, 0.52, 0.51),
+        # On the physical PhilID layout the surname baseline sits lower than
+        # the old narrow crop, and the given name starts left of the label text.
+        ("last", 0.24, 0.34, 0.50, 0.43),
+        ("given", 0.20, 0.43, 0.72, 0.54),
     )
-    rows = []
-    for _, left, top, right, bottom in name_rows:
-        row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
-        if row.size:
-            rows.append(cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC))
-    if not rows:
-        return ""
-
-    padding = 20
-    canvas = np.full(
-        (sum(row.shape[0] for row in rows) + padding * (len(rows) - 1), max(row.shape[1] for row in rows)),
-        255,
-        dtype=np.uint8,
-    )
-    top = 0
-    for row in rows:
-        canvas[top:top + row.shape[0], :row.shape[1]] = row
-        top += row.shape[0] + padding
-
     recognized = []
-    for pass_number, page_mode in enumerate((6, 11), 1):
-        text = run_ocr(
-            canvas,
-            f"--oem 3 --psm {page_mode} -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-            deadline,
-            f"philid_name_{pass_number}",
-        )
+    for field, left, top, right, bottom in name_rows:
+        row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
+        if not row.size:
+            continue
+        # The pale security pattern interferes with surname recognition. A
+        # light global threshold clears it while retaining the dark name text.
+        if field == "last":
+            row = cv2.threshold(row, 130, 255, cv2.THRESH_BINARY)[1]
+        row = cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
+        text = run_ocr(row, "--oem 3 --psm 6", deadline, f"philid_name_{field}")
         normalized = normalize_phrase(text)
         if normalized:
             recognized.append(normalized)
