@@ -65,7 +65,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const [idBack, setIdBack] = useState(null)
   const [idTicket, setIdTicket] = useState('')
   const [idDetails, setIdDetails] = useState(null)
-  const [faceTurn, setFaceTurn] = useState('blinks')
+  const [faceTurn, setFaceTurn] = useState('right')
   const [faceAttempts, setFaceAttempts] = useState(0)
   const [faceFrames, setFaceFrames] = useState({})
   const [faceMotion, setFaceMotion] = useState({})
@@ -101,7 +101,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
     setIdSide('front')
     setFaceFrames({})
     setFaceMotion({})
-    setFaceTurn('blinks')
+    setFaceTurn('right')
     moveTo('id')
   }
 
@@ -114,7 +114,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
     if (step === 'closeup') {
       setFaceFrames({})
       setFaceMotion({})
-      setFaceTurn('blinks')
+      setFaceTurn('right')
       return moveTo('face')
     }
     return resetIdScan()
@@ -234,7 +234,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       setIdPdfName('')
       setFaceFrames({})
       setFaceMotion({})
-      setFaceTurn('blinks')
+      setFaceTurn('right')
       moveTo('review')
     } catch (cause) {
       setLocalError(cause.message || 'The ID could not be verified. Retake the image.')
@@ -244,12 +244,6 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   }
 
   function captureTurn(image, evidence) {
-    if (faceTurn === 'blinks') {
-      if (evidence?.blinks?.length !== 3) return
-      setFaceMotion({ blinks: evidence.blinks })
-      setFaceTurn('right')
-      return
-    }
     // Both samples were taken from the continuous live view, not upload controls.
     if (!evidence?.neutral || !evidence?.turned) {
       setLocalError('Look forward and complete the live head turn before capturing.')
@@ -282,7 +276,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       setFaceAttempts(count => count + 1)
       setFaceFrames({})
       setFaceMotion({})
-      setFaceTurn('blinks')
+      setFaceTurn('right')
       moveTo('face')
       setLocalError(cause.message || 'Face verification could not be completed.')
     } finally {
@@ -295,7 +289,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const subtitle = {
     details: member ? 'Confirm the existing member details' : 'Member details and payment',
     id: 'Verify ID',
-    review: 'Review extracted ID details',
+    review: 'Confirm ID check',
     face: 'Head turns',
     closeup: 'Face close-up',
     creating: member ? 'Update facial verification' : 'Create account'
@@ -476,17 +470,17 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
 
       {step === 'review' && (
         <div className="fp-verification-content">
-          <h3>Review extracted ID details</h3>
-          <p>Check these against the physical ID. Retake the scan if anything is missing or incorrect.</p>
+          <h3>ID details checked</h3>
+          <p>Every entered name part matches the name read from the ID. The selected ID type and portrait also passed verification.</p>
           <dl>
-            <dt>Name</dt><dd>{idDetails?.name || 'Unreadable — retake the scan'}</dd>
-            <dt>ID number</dt><dd>{idDetails?.idNumber || 'Unreadable — retake the scan'}</dd>
-            <dt>Birthdate</dt><dd>{idDetails?.birthdate || 'Unreadable — retake the scan'}</dd>
+            <dt>Entered name</dt><dd>{idDetails?.name || 'Name not available — retake the scan'}</dd>
+            <dt>ID type</dt><dd>{ID_TYPES.find(([value]) => value === idDetails?.idType)?.[1] || 'Not confirmed — retake the scan'}</dd>
+            <dt>Name match</dt><dd>{idDetails?.nameMatched === true ? 'Matched' : 'Not confirmed'}</dd>
           </dl>
           <div className="fp-verification-footer">
             <button className="btn ghost" type="button" onClick={resetIdScan}>Retake ID</button>
-            <button className="btn" type="button" disabled={!idDetails?.name || !idDetails?.idNumber || !idDetails?.birthdate}
-              onClick={() => { setIdDetails(null); moveTo('face') }}>Confirm details and continue</button>
+            <button className="btn" type="button" disabled={!idTicket || !idDetails?.name || idDetails?.nameMatched !== true || idDetails?.idType !== idType}
+              onClick={() => moveTo('face')}>Continue to face check</button>
           </div>
         </div>
       )}
@@ -496,24 +490,25 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
 
       {step === 'face' && faceAttempts < 5 && (
         <div className="fp-verification-content">
-          <h3>Face check · {faceTurn === 'blinks' ? 'blink three times' : faceTurn === 'right' ? 'turn right' : 'turn left'}</h3>
+          <h3>Face check · {faceTurn === 'right' ? 'turn right' : 'turn left'}</h3>
           <IdentityCamera
             key={faceTurn}
             autoCapture
             overlay="face"
             guide={{ type: 'face', stage: faceTurn, token, ticket: idTicket, oppositeYaw: faceTurn === 'left' ? faceMotion.right?.yaw : undefined }}
             disabled={busy}
-            instruction={faceTurn === 'blinks' ? 'Align your face to the oval and blink slowly three times, pausing with your eyes closed.' : faceTurn === 'right' ? 'Look forward, then TURN RIGHT and hold still for automatic capture.' : 'Look forward, then TURN LEFT and hold still for automatic capture.'}
-            captureLabel={faceTurn === 'blinks' ? 'Complete blink check' : faceTurn === 'right' ? 'Capture right turn' : 'Capture left turn'}
+            instruction={faceTurn === 'right' ? 'Look forward, then TURN RIGHT and hold still for automatic capture.' : 'Look forward, then TURN LEFT and hold still for automatic capture.'}
+            captureLabel={faceTurn === 'right' ? 'Capture right turn' : 'Capture left turn'}
             onCapture={captureTurn}
           />
           <div className="fp-verification-checks">
             <div className={faceFrames.right ? 'done' : 'current'}>{faceFrames.right ? '✓' : '○'} Turn right</div>
             <div className={faceFrames.left ? 'done' : faceTurn === 'left' ? 'current' : ''}>{faceFrames.left ? '✓' : '○'} Turn left</div>
+            <div>○ Normal-view close-up next</div>
           </div>
           <div className="fp-verification-footer">
             <button className="btn ghost" type="button" disabled={busy} onClick={goBack}>Back</button>
-            {faceTurn === 'left' && <button className="btn ghost" type="button" disabled={busy} onClick={() => { setFaceFrames({}); setFaceMotion({}); setFaceTurn('blinks') }}>Restart scan</button>}
+            {faceTurn === 'left' && <button className="btn ghost" type="button" disabled={busy} onClick={() => { setFaceFrames({}); setFaceMotion({}); setFaceTurn('right') }}>Restart turns</button>}
           </div>
         </div>
       )}

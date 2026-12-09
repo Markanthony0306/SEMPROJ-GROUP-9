@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'biometrics', 'verify.py')
+const workerTimeoutMs = 90_000
+const maxOutputBytes = 250_000
 
 export class BiometricError extends Error {
   constructor(message, code = 'VERIFICATION_FAILED', status = 422) {
@@ -16,30 +18,113 @@ export class BiometricError extends Error {
 export function verifyBiometric(payload) {
   return new Promise((resolve, reject) => {
     const configuredPython = process.env.FITPULSE_BIOMETRIC_PYTHON
-    // On Windows, `python` may resolve to a different installation than `py -3`.
-    // The project setup uses the Python launcher, so follow it unless an explicit
-    // interpreter path has been configured.
-    const command = configuredPython || (process.platform === 'win32' ? 'py' : 'python')
+    // On Windows, the project setup uses the Python launcher. Linux uses python3.
+    const command = configuredPython || (process.platform === 'win32' ? 'py' : 'python3')
     const args = [
       ...(!configuredPython && process.platform === 'win32' ? ['-3'] : []),
       script
     ]
     const worker = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
-    let output = ''
-    const timer = setTimeout(() => worker.kill(), 45_000)
-    worker.on('error', () => reject(new BiometricError('Biometric Python service is unavailable.', 'BIOMETRIC_UNAVAILABLE', 503)))
-    worker.stdout.on('data', data => { output += data.toString(); if (output.length > 250_000) worker.kill() })
-    // Deliberately discard stderr: underlying OCR/model errors can contain sensitive material.
-    worker.on('close', code => {
+    const outputChunks = []
+    let outputBytes = 0
+    let timedOut = false
+    let outputTooLarge = false
+    let settled = false
+    let workerStage = 'startup'
+    let stderrRemainder = ''
+
+    const rejectOnce = error => {
+      if (settled) return
+      settled = true
+      reject(error)
+    }
+    const resolveOnce = result => {
+      if (settled) return
+      settled = true
+      resolve(result)
+    }
+
+    const timer = setTimeout(() => {
+      timedOut = true
+      worker.kill()
+    }, workerTimeoutMs)
+
+    worker.on('error', error => {
       clearTimeout(timer)
-      let result
-      try { result = JSON.parse(output.trim()) } catch {
-        reject(new BiometricError('Verification did not return a result. Check the Python service.', 'BIOMETRIC_UNAVAILABLE', 503))
+      console.error('Biometric worker could not start:', error.code || error.name || 'spawn_error')
+      rejectOnce(new BiometricError('Biometric Python service is unavailable.', 'BIOMETRIC_UNAVAILABLE', 503))
+    })
+    worker.stdout.on('data', data => {
+      if (outputTooLarge) return
+      outputBytes += data.length
+      if (outputBytes > maxOutputBytes) {
+        outputTooLarge = true
+        worker.kill()
         return
       }
+      outputChunks.push(data)
+    })
+    // Drain stderr but retain only Python's fixed, non-sensitive stage markers.
+    worker.stderr.on('data', data => {
+      const lines = (stderrRemainder + data.toString('utf8')).split(/\r?\n/)
+      stderrRemainder = (lines.pop() || '').slice(-128)
+      for (const line of lines) {
+        const match = /^FITPULSE_STAGE:([a-z0-9_]{1,40})$/.exec(line)
+        if (match) workerStage = match[1]
+      }
+    })
+    worker.on('close', (code, signal) => {
+      clearTimeout(timer)
+      if (settled) return
+
+      if (timedOut) {
+        console.error('Biometric worker timed out:', { timeoutMs: workerTimeoutMs, stage: workerStage, exitCode: code, signal: signal || null })
+        rejectOnce(new BiometricError('Biometric verification timed out. Please try again.', 'BIOMETRIC_TIMEOUT', 503))
+        return
+      }
+      if (outputTooLarge) {
+        console.error('Biometric worker output exceeded limit:', { maxOutputBytes, exitCode: code, signal: signal || null })
+        rejectOnce(new BiometricError('Biometric worker returned an oversized response.', 'BIOMETRIC_UNAVAILABLE', 503))
+        return
+      }
+
+      const output = Buffer.concat(outputChunks).toString('utf8').trim()
+      const exitDetail = signal ? 'signal ' + signal : 'exit code ' + (code ?? 'unknown')
+      let result
+      try {
+        result = JSON.parse(output)
+        if (!result || typeof result !== 'object' || Array.isArray(result))
+          throw new TypeError('Expected a JSON object')
+      } catch {
+        console.error('Biometric worker returned no valid JSON:', {
+          exitCode: code,
+          signal: signal || null,
+          outputBytes
+        })
+        const responseState = output ? 'an invalid response' : 'no response'
+        rejectOnce(new BiometricError(
+          'Biometric worker exited with ' + responseState + ' (' + exitDetail + '). Check the Render logs.',
+          'BIOMETRIC_UNAVAILABLE',
+          503
+        ))
+        return
+      }
+
       if (code !== 0 || result.error) {
-        reject(new BiometricError(result.error || 'Face verification failed.', result.code || 'BIOMETRIC_UNAVAILABLE', result.code === 'VERIFICATION_UNAVAILABLE' ? 503 : 422))
-      } else resolve(result)
+        const unavailable = code !== 0 ||
+          result.code === 'OCR_TIMEOUT' ||
+          result.code === 'VERIFICATION_UNAVAILABLE' ||
+          result.code === 'BIOMETRIC_UNAVAILABLE'
+        if (result.code === 'OCR_TIMEOUT')
+          console.error('Biometric OCR exceeded its processing budget.')
+        rejectOnce(new BiometricError(
+          result.error || 'Biometric worker failed (' + exitDetail + ').',
+          result.code || 'BIOMETRIC_WORKER_FAILED',
+          unavailable ? 503 : 422
+        ))
+        return
+      }
+      resolveOnce(result)
     })
     worker.stdin.on('error', () => {})
     worker.stdin.end(JSON.stringify(payload))
